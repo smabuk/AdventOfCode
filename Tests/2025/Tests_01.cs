@@ -22,7 +22,7 @@ public partial class Tests_01_Secret_Entrance
 	[InlineData(TEST_DATA, 3)]
 	public void Part1(string input, int expected)
 	{
-		_ = int.TryParse(SolveProblem(YEAR, DAY, PART1, input), out int actual);
+		int actual = SolveProblem(YEAR, DAY, PART1, input);
 		actual.ShouldBe(expected);
 	}
 
@@ -31,7 +31,7 @@ public partial class Tests_01_Secret_Entrance
 	[InlineData("R1000", 10)]
 	public void Part2(string input, int expected)
 	{
-		_ = int.TryParse(SolveProblem(YEAR, DAY, PART2, input), out int actual);
+		int actual = SolveProblem(YEAR, DAY, PART2, input);
 		actual.ShouldBe(expected);
 	}
 }

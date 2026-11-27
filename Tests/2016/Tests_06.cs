@@ -27,7 +27,7 @@ public class Tests_06_Signals_and_Noise
 	[InlineData(TEST_INPUT, "easter")]
 	public void Part1(string input, string expected)
 	{
-		SolutionRouter.SolveProblem(YEAR, DAY, PART1, input)
+		SolutionRouter.SolveProblem(YEAR, DAY, PART1, input).ToString()
 			.ShouldBe(expected);
 	}
 
@@ -35,7 +35,7 @@ public class Tests_06_Signals_and_Noise
 	[InlineData(TEST_INPUT, "advent")]
 	public void Part2(string input, string expected)
 	{
-		SolutionRouter.SolveProblem(YEAR, DAY, PART2, input)
+		SolutionRouter.SolveProblem(YEAR, DAY, PART2, input).ToString()
 			.ShouldBe(expected);
 	}
 }

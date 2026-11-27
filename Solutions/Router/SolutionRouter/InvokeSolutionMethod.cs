@@ -15,7 +15,7 @@ public static partial class SolutionRouter {
 			_ => throw new NotImplementedException(),
 		};
 
-		string answer;
+		ProblemResult answer;
 		bool hasVisualiser = parameters.Where(p => p.Name == "visualise").Any();
 		bool useVisualiser = visualise is not null;
 
@@ -34,21 +34,28 @@ public static partial class SolutionRouter {
 			try {
 				answer = (noOfParameters, hasVisualiser, useVisualiser) switch
 				{
-					(0, _, _) => method.Invoke(0, [])?.ToString() ?? "",
-					(1, false, _) => method.Invoke(0, [inputObject])?.ToString() ?? "",
-					( > 1, false, _) => method.Invoke(0, [inputObject, args!])?.ToString() ?? "",
-					(2, true, false) => method.Invoke(0, [inputObject, null!])?.ToString() ?? "",
-					(2, true, true) => method.Invoke(0, [inputObject, visualise!])?.ToString() ?? "",
-					( > 2, true, false) => method.Invoke(0, [inputObject, null!, args!])?.ToString() ?? "",
-					( > 2, true, true) => method.Invoke(0, [inputObject, visualise!, args!])?.ToString() ?? "",
-					_ => method.Invoke(0, [inputObject, args!])?.ToString() ?? "",
+					(0, _, _) => method.Invoke(0, []) ?? "",
+					(1, false, _) => method.Invoke(0, [inputObject]) ?? "",
+					( > 1, false, _) => method.Invoke(0, [inputObject, args!]) ?? "",
+					(2, true, false) => method.Invoke(0, [inputObject, null!]) ?? "",
+					(2, true, true) => method.Invoke(0, [inputObject, visualise!]) ?? "",
+					( > 2, true, false) => method.Invoke(0, [inputObject, null!, args!]) ?? "",
+					( > 2, true, true) => method.Invoke(0, [inputObject, visualise!, args!]) ?? "",
+					_ => method.Invoke(0, [inputObject, args!]) ?? "",
+				} switch
+				{
+					null => "",
+					string s => s,
+					int i => i,
+					long l => l,
+					_ => throw new NotImplementedException(),
 				};
 			}
 			catch (Exception ex) {
 				return new(phase, EXCEPTION_MESSAGE, Stopwatch.GetElapsedTime(startTime), ex);
 			}
 
-			return new(phase, answer.Contains("written") ? NO_SOLUTION_MESSAGE : answer, Stopwatch.GetElapsedTime(startTime));
+			return new(phase, answer.AsString().Contains("written") ? NO_SOLUTION_MESSAGE : answer, Stopwatch.GetElapsedTime(startTime));
 		}
 
 	}

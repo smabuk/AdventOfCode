@@ -22,7 +22,7 @@ public partial class Tests_GenerateIParsable
 	[InlineData(TEST_DATA, 50)]
 	public void Part1(string input, int expected)
 	{
-		_ = int.TryParse(SolveProblem(YEAR, DAY, PART1, input), out int actual);
+		int actual = SolveProblem(YEAR, DAY, PART1, input);
 		actual.ShouldBe(expected);
 	}
 }

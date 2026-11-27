@@ -112,13 +112,13 @@ public class TestOutputGenerator : IIncrementalGenerator
 				/// <summary>
 				/// Helper method that wraps SolutionRouter.SolveProblem with automatic Callback injection.
 				/// </summary>
-				protected string SolveProblem(int year, int day, int problemNo, string? input, params object[]? args)
+				protected ProblemResult SolveProblem(int year, int day, int problemNo, string? input, params object[]? args)
 					=> AdventOfCode.Solutions.SolutionRouter.SolveProblem(year, day, problemNo, input, new Action<string[], bool>(Callback), args);
 
 				/// <summary>
 				/// Helper method that wraps SolutionRouter.SolveProblem with automatic Callback injection.
 				/// </summary>
-				protected string SolveProblem(int year, int day, int problemNo, string[]? input, params object[]? args)
+				protected ProblemResult SolveProblem(int year, int day, int problemNo, string[]? input, params object[]? args)
 					=> AdventOfCode.Solutions.SolutionRouter.SolveProblem(year, day, problemNo, input, new Action<string[], bool>(Callback), args);
 			""";
 

@@ -21,11 +21,7 @@ public partial class Tests_11_Reactor
 
 	[Theory]
 	[InlineData(TEST_DATA, 5)]
-	public void Part1(string input, int expected)
-	{
-		_ = int.TryParse(SolveProblem(YEAR, DAY, PART1, input), out int actual);
-		actual.ShouldBe(expected);
-	}
+	public void Part1(string input, int expected) => SolveProblem(YEAR, DAY, PART1, input).AsInt().ShouldBe(expected);
 
 	private const string TEST_DATA2 =
 		"""
@@ -46,9 +42,5 @@ public partial class Tests_11_Reactor
 
 	[Theory]
 	[InlineData(TEST_DATA2, 2)]
-	public void Part2(string input, int expected)
-	{
-		_ = int.TryParse(SolveProblem(YEAR, DAY, PART2, input), out int actual);
-		actual.ShouldBe(expected);
-	}
+	public void Part2(string input, int expected) => SolveProblem(YEAR, DAY, PART2, input).AsInt().ShouldBe(expected);
 }

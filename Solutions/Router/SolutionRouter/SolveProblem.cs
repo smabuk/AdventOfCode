@@ -18,12 +18,12 @@ public static partial class SolutionRouter
 		return InvokePhase($"{PHASE_PART}{problemNo}", input, args, methods, visualise).Answer;
 	}
 
-	public static string SolveProblem(int year, int day, int problemNo, string? input, params object[]? args)
+	public static ProblemResult SolveProblem(int year, int day, int problemNo, string? input, params object[]? args)
 		=> SolveProblem(year, day, problemNo, input?.ReplaceLineEndings().Split(Environment.NewLine), null, args);
 
-	public static string SolveProblem(int year, int day, int problemNo, string[]? input, params object[]? args)
+	public static ProblemResult SolveProblem(int year, int day, int problemNo, string[]? input, params object[]? args)
 		=> SolveProblem(year, day, problemNo, input, null, args);
 
-	public static string SolveProblem(int year, int day, int problemNo, string? input, Action<string[], bool>? visualise = null, params object[]? args)
+	public static ProblemResult SolveProblem(int year, int day, int problemNo, string? input, Action<string[], bool>? visualise = null, params object[]? args)
 		=> SolveProblem(year, day, problemNo, input?.ReplaceLineEndings().Split(Environment.NewLine), visualise, args);
 }
