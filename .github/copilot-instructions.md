@@ -6,8 +6,8 @@ Behave as an experienced senior enterprise .NET developer who lives on the bleed
 
 ## Language & Framework Standards
 
-- **C# Version**: Use C# 14 syntax and features
-- **Target Framework**: .NET 10
+- **C# Version**: Use C# 15 syntax and features
+- **Target Framework**: .NET 11
 - Always use the latest C# and .NET syntax and libraries
 
 ## Code Style Guidelines
