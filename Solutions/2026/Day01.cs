@@ -6,18 +6,19 @@
 /// Samples and examples and tests
 /// </summary>
 [Description("Dusty Shed")]
-[GenerateVisualiser]
 public partial class Day01 {
 
 	[Init]
-	public static void LoadInstructions(string[] input) => _containerIds = [.. input.As<int>()];
-	private static List<int> _containerIds = [];
+	public static void LoadIds(string[] input) => _countedContainerIds =
+		[.. input
+			.As<int>()
+			.CountBy(id => id)
+			.OrderBy(x => x.Value)
+			.Select(x => x.Key)
+		];
 
-	public static int Part1()
-	{
-		List<int> top3 = [.. _containerIds.CountBy(id => id).OrderByDescending(x => x.Value).Take(3).Select(x => x.Key)];
-		return top3[0] * top3[1] * top3[2];
-	}
+	private static List<int> _countedContainerIds = [];
 
-	public static string Part2() => NO_SOLUTION_WRITTEN_MESSAGE;
+	public static int Part1() => _countedContainerIds[^3..].Product();
+	public static int Part2() => _countedContainerIds[..3].Product();
 }

@@ -1,6 +1,5 @@
 ﻿namespace AdventOfCode.Tests.Year2026;
 
-[SupportTestOutput]
 public partial class Tests_01_Dusty_Shed
 {
 	const int DAY = 01;
@@ -34,6 +33,14 @@ public partial class Tests_01_Dusty_Shed
 	public void Part1(string input, int expected)
 	{
 		int actual = SolveProblem(YEAR, DAY, PART1, input);
+		actual.ShouldBe(expected);
+	}
+
+	[Theory]
+	[InlineData(TEST_DATA, 193050)]
+	public void Part2(string input, int expected)
+	{
+		int actual = SolveProblem(YEAR, DAY, PART2, input);
 		actual.ShouldBe(expected);
 	}
 }
