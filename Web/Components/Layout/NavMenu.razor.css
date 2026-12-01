@@ -2,6 +2,11 @@
 	color: var(--sb-nav-text-color, #fff);
 }
 
+.stars-per-year {
+	text-align: right;
+	margin-left: 0.4rem;
+}
+
 .aoc-grid {
     display: grid;
     grid-gap: 0rem;
