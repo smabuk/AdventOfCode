@@ -11,6 +11,8 @@ public static partial class SolutionRouter
 			assembly = Assembly.Load(assemblyName);
 		}
 		catch (Exception) {
+			// If you get here, it means that the assembly for the given year does not exist.
+			// Make sure that you have added it to the .csproj file and that it is being built.
 			typeInfo = default;
 			return false;
 		}
