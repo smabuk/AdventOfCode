@@ -23,6 +23,7 @@
 		<ProjectReference Include="..\..\Solutions\2023\AdventOfCode.Solutions.2023.csproj" />
 		<ProjectReference Include="..\..\Solutions\2024\AdventOfCode.Solutions.2024.csproj" />
 		<ProjectReference Include="..\..\Solutions\2025\AdventOfCode.Solutions.2025.csproj" />
+		<ProjectReference Include="..\..\Solutions\2026\AdventOfCode.Solutions.2026.csproj" />
 	</ItemGroup>
 
 </Project>
