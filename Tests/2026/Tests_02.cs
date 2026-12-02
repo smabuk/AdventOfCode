@@ -14,4 +14,15 @@ public partial class Tests_02_Fulminating_Farmland
 		int actual = SolveProblem(YEAR, DAY, PART1, input);
 		actual.ShouldBe(expected);
 	}
+
+	[Theory]
+	[InlineData("rybryb", 32)]
+	[InlineData("vrvbvg", 33)]
+	[InlineData("groovyyoyo", 55)]
+	[InlineData("roygbvroygbvroygbv", 103)]
+	public void Part2(string input, int expected)
+	{
+		int actual = SolveProblem(YEAR, DAY, PART2, input);
+		actual.ShouldBe(expected);
+	}
 }
