@@ -10,63 +10,41 @@ public partial class Day03
 	const char TREE   = '#';
 	const char GROUND = '.';
 
-	[Init] public static void LoadInstructions(string[] input) => _forestMap = input.To2dGrid();
-	private static Grid<char> _forestMap = new(1, 1);
-
-	public static int Part1() =>
-		_forestMap
-		.ForEachCell()
-		.Where(c => c.Value is TREE)
-		.SelectMany(FindSquares)
-		.Count();
-
-	public static int Part2() =>
-		_forestMap
-		.ForEachCell()
-		.Where(c => c.Value is TREE)
-		.SelectMany(FindRotatedSquares)
-		.Count();
-
-
-	private static IEnumerable<Square> FindSquares(Cell<char> cell)
+	[Init] public static void MapTheFoggyForest(string[] input)
 	{
-		int x = cell.X;
-		int y = cell.Y;
+		_forestMap = input.To2dGrid();
 
-		if (_forestMap[x, y] is GROUND) { yield break; }
-
-		for (int size = 1; size <= Math.Min(_forestMap.XMax - x, _forestMap.YMax - y); size++) {
-
-			Point topLeft     = new(x       , y       );
-			Point topRight    = new(x + size, y       );
-			Point bottomRight = new(x + size, y + size);
-			Point bottomLeft  = new(x       , y + size);
-
-			if (   _forestMap[topRight]    is TREE
-				&& _forestMap[bottomLeft]  is TREE
-				&& _forestMap[bottomRight] is TREE) {
-
-				VisualiseString($"Found square with top-left corner at ({x,3}, {y,3}) and size {size}.");
-
-				yield return new Square(topLeft, topRight, bottomLeft, bottomRight);
-			}
-		}
+		VisualiseGrid(_forestMap, "");
+		VisualiseString("");
 	}
 
-	private static IEnumerable<Square> FindRotatedSquares(Cell<char> cell)
+	private static Grid<char> _forestMap = new(1, 1);
+
+	public static int Part1() => CountTheSquares();
+	public static int Part2() => CountTheSquares(rotate: true);
+
+
+	private static int CountTheSquares(bool rotate = false) =>
+		_forestMap
+		.ForEachCell()
+		.Where(c => c.Value is TREE)
+		.SelectMany(tree => FindSquares(tree, rotate))
+		.Count();
+
+	private static IEnumerable<Square> FindSquares(Cell<char> cell, bool rotate)
 	{
 		int x = cell.X;
 		int y = cell.Y;
 
 		if (_forestMap[x, y] is GROUND) { yield break; }
 
-		for (int dX = 1; dX <= _forestMap.XMax - x; dX++) {
-			for (int dY = 0; dY <= _forestMap.YMax - y; dY++) {
+		for (int dX = 1; dX <= int.Min(_forestMap.XMax - x, _forestMap.YMax - y); dX++) {
+			for (int dY = 0; dY <= (rotate ? _forestMap.YMax - y : 0); dY++) {
 
 				Point topLeft     = new(x          , y          );
 				Point topRight    = new(x + dX     , y + dY     );
-				Point bottomRight = new(x + dX - dY, y + dY + dX);
 				Point bottomLeft  = new(x - dY     , y + dX     );
+				Point bottomRight = new(x + dX - dY, y + dY + dX);
 
 				if (   _forestMap.IsInBounds(topRight)
 					&& _forestMap.IsInBounds(bottomLeft)
@@ -75,12 +53,32 @@ public partial class Day03
 					&& _forestMap[bottomLeft]  is TREE
 					&& _forestMap[bottomRight] is TREE) {
 
-					VisualiseString($"Found rotated square with top-left corner at ({x,3}, {y,3}) and size ({dX,3}, {dY,3}).");
+					Square square = new(topLeft, topRight, bottomLeft, bottomRight);
+					yield return square;
 
-					yield return new Square(topLeft, topRight, bottomLeft, bottomRight);
+					VisualiseSquare(square);
+
 				}
 			}
 		}
+	}
+
+	private static void VisualiseSquare(Square square)
+	{
+		string title = $"Found square with top-left corner at ({square.TopLeft.X,3}, {square.TopLeft.Y,3}) and size ({square.TopRight.X - square.TopLeft.X,3}, {square.BottomLeft.Y - square.TopLeft.Y,3}).";
+
+		Grid<char> forest = _forestMap.Copy();
+		forest[square.TopLeft] = 'S';
+		forest[square.TopRight] = 'S';
+		forest[square.BottomLeft] = 'S';
+		forest[square.BottomRight] = 'S';
+
+		if (_visualise.IsCapableOfMarkup()) {
+			VisualiseGridWithMarkup(forest, title, true, [("S", "[cyan]"), ($"{TREE}", "[gray]"), ($"{GROUND}", "[gray]")]);
+		} else {
+			VisualiseGrid(forest, title);
+		}
+
 	}
 
 	private sealed partial record Square(Point TopLeft, Point TopRight, Point BottomLeft, Point BottomRight);
