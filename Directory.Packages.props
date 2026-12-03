@@ -17,7 +17,7 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="AngleSharp" Version="1.11.0" />
-    <PackageVersion Include="Smab.Helpers" Version="1.11.2" />
+    <PackageVersion Include="Smab.Helpers" Version="1.11.3" />
     <PackageVersion Include="Smab.Helpers.IParsableSourceGenerator" Version="1.0.2" />
   </ItemGroup>
 </Project>

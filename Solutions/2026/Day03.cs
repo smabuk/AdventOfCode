@@ -1,4 +1,7 @@
-﻿namespace AdventOfCode.Solutions._2026;
+﻿using Forest = Smab.Helpers.Grid<char>;
+using ForestPosition = Smab.Helpers.Cell<char>;
+
+namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
 /// Day 03: Foggy Forest https://adventofcode.com/ Samples and examples and tests
@@ -15,10 +18,9 @@ public partial class Day03
 		_forestMap = input.To2dGrid();
 
 		VisualiseGrid(_forestMap, "");
-		VisualiseString("");
 	}
 
-	private static Grid<char> _forestMap = new(1, 1);
+	private static Forest _forestMap = new(1, 1);
 
 	public static int Part1() => CountTheSquares();
 	public static int Part2() => CountTheSquares(rotate: true);
@@ -26,15 +28,13 @@ public partial class Day03
 
 	private static int CountTheSquares(bool rotate = false) =>
 		_forestMap
-		.ForEachCell()
-		.Where(c => c.Value is TREE)
+		.ForEachCell(cell => cell.Value is TREE)
 		.SelectMany(tree => FindSquares(tree, rotate))
 		.Count();
 
-	private static IEnumerable<Square> FindSquares(Cell<char> cell, bool rotate)
+	private static IEnumerable<Square> FindSquares(ForestPosition treeTopLeft, bool rotate)
 	{
-		int x = cell.X;
-		int y = cell.Y;
+		(int x, int y) = (treeTopLeft.X, treeTopLeft.Y);
 
 		if (_forestMap[x, y] is GROUND) { yield break; }
 
@@ -57,7 +57,6 @@ public partial class Day03
 					yield return square;
 
 					VisualiseSquare(square);
-
 				}
 			}
 		}
@@ -65,21 +64,30 @@ public partial class Day03
 
 	private static void VisualiseSquare(Square square)
 	{
+		if (_visualise is null) { return; }
+
+		const char SQUARE_MARKER = 'S';
+
 		string title = $"Found square with top-left corner at ({square.TopLeft.X,3}, {square.TopLeft.Y,3}) and size ({square.TopRight.X - square.TopLeft.X,3}, {square.BottomLeft.Y - square.TopLeft.Y,3}).";
 
-		Grid<char> forest = _forestMap.Copy();
-		forest[square.TopLeft] = 'S';
-		forest[square.TopRight] = 'S';
-		forest[square.BottomLeft] = 'S';
-		forest[square.BottomRight] = 'S';
+		if (_visualise.IsWebOutput()) {
+			VisualiseString(title);
+			return;
+		}
+
+		Forest forest = _forestMap.Copy();
+
+		forest[square.TopLeft]     = SQUARE_MARKER;
+		forest[square.TopRight]    = SQUARE_MARKER;
+		forest[square.BottomLeft]  = SQUARE_MARKER;
+		forest[square.BottomRight] = SQUARE_MARKER;
 
 		if (_visualise.IsCapableOfMarkup()) {
-			VisualiseGridWithMarkup(forest, title, true, [("S", "[cyan]"), ($"{TREE}", "[gray]"), ($"{GROUND}", "[gray]")]);
+			VisualiseGridWithMarkup(forest, title, true, [($"{SQUARE_MARKER}", "[cyan]"), ($"{TREE}", "[gray]"), ($"{GROUND}", "[gray]")]);
 		} else {
 			VisualiseGrid(forest, title);
 		}
-
 	}
 
-	private sealed partial record Square(Point TopLeft, Point TopRight, Point BottomLeft, Point BottomRight);
+	private sealed record Square(Point TopLeft, Point TopRight, Point BottomLeft, Point BottomRight);
 }
