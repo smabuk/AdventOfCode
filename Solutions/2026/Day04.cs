@@ -8,24 +8,31 @@
 public partial class Day04
 {
 
-	public static int Part1(string[] input) => input.As<Barcode>().Sum(FigureOutFewestInstructions);
-	public static int Part2(string[] input) => string.Join("", input).As<Barcode>().FewestInstructions();
+	const char ILLEGIBLE_COLOUR = '?';
 
-	internal static int FigureOutFewestInstructions(Barcode barcode)
+	public static int Part1(string[] input)
+		=> input
+		.As<Barcode>()
+		.FewestInstructions()
+		.Sum();
+
+	public static int Part2(string[] input)
+		=> input
+		.AsOneBigBarcode()
+		.FewestInstructions()
+		.Sum();
+
+	internal static int FewestInstructions(Barcode barcode)
 	{
-		if (barcode.UniqueColorsCount == 0) {
+		if (barcode.UniqueColours.Length == 0) {
 			VisualiseString($"{1,3} Barcode {barcode.Pattern,-15} matches instructions ?");
 			return 1;
 		}
 
-		int maxLength = barcode.Pattern.TrimEnd('?').Length;
-
-		for (int i = barcode.UniqueColorsCount; i <= maxLength; i++) {
+		for (int i = barcode.UniqueColours.Length; i <= barcode.Pattern.Length; i++) {
 			string subPattern = barcode.Pattern[..i];
 
-			int questionMarkCount = subPattern.Count(c => c == '?');
-
-			if (questionMarkCount == 0) {
+			if (subPattern.DoesNotContain(ILLEGIBLE_COLOUR)) {
 				if (barcode.InstructionsMatch(subPattern)) {
 					VisualiseString($"{subPattern.Length,3} Barcode {barcode.Pattern,-15} matches instructions {subPattern}");
 					return subPattern.Length;
@@ -34,9 +41,8 @@ public partial class Day04
 				}
 			}
 
-			foreach (string instructions in GenerateInstructions(subPattern, barcode.UniqueColors, barcode)) {
-
-				if (instructions.Distinct().Count() < barcode.UniqueColorsCount) {
+			foreach (string instructions in barcode.NextInstructionsAttempt(subPattern)) {
+				if (instructions.Distinct().Count() < barcode.UniqueColours.Length) {
 					continue;
 				}
 
@@ -47,96 +53,82 @@ public partial class Day04
 			}
 		}
 
-		throw new NotImplementedException($"No instructions found for barcode {barcode.Pattern}");
+		throw new ApplicationException($"No instructions found for barcode {barcode.Pattern}");
 	}
 
-	internal static IEnumerable<string> GenerateInstructions(string pattern, string uniqueColours, Barcode barcode)
+	internal static IEnumerable<string> NextInstructionsAttempt(string pattern, Barcode barcode)
 	{
-		int questionMarkCount = pattern.Count(c => c == '?');
-
-		if (questionMarkCount == 0) {
+		if (pattern.DoesNotContain(ILLEGIBLE_COLOUR)) {
 			yield return pattern;
 			yield break;
 		}
 
-		int qIndex = pattern.IndexOf('?');
+		int qIndex = pattern.IndexOf(ILLEGIBLE_COLOUR);
 
-		foreach (char instruction in uniqueColours) {
-			char[] possiblePattern = pattern.ToCharArray();
+		foreach (char instruction in barcode.UniqueColours) {
+			string possiblePattern = pattern.ReplaceAtIndex(qIndex, instruction);
 
-			possiblePattern[qIndex] = instruction;
-			if (!barcode.InstructionsCanMatch(new(possiblePattern))) {
+			if (barcode.PatternCantMatch(possiblePattern)) {
 				continue;
 			}
 
-			if (possiblePattern.Any(c => c == '?')) {
-				foreach (string result in GenerateInstructions(new(possiblePattern), uniqueColours, barcode)) {
+			if (possiblePattern.Any(c => c == ILLEGIBLE_COLOUR)) {
+				foreach (string result in barcode.NextInstructionsAttempt(possiblePattern)) {
 					yield return result;
 				}
 			}
 
-			if (possiblePattern.Distinct().Count() < uniqueColours.Length) {
-				continue;
+			if (possiblePattern.Distinct().Count() >= barcode.UniqueColours.Length) {
+				yield return possiblePattern;
 			}
-
-			yield return new(possiblePattern);
 		}
 	}
 
-
-	internal static bool InstructionsMatch(Barcode barcode, string instructions)
+	internal static bool InstructionsMatch(Barcode barcode, string instructions, bool checkIllegiblePatterns = false)
 	{
-		int index = 0;
+		for (int i = 0; i < barcode.Pattern.Length; i++) {
+			char code = barcode.Pattern[i];
+			char expected = instructions[i % instructions.Length];
 
-		foreach (char code in barcode.Pattern) {
-			if (code is not '?' && code != instructions[index]) {
+			if (code is not ILLEGIBLE_COLOUR && code != expected && (!checkIllegiblePatterns || expected is not ILLEGIBLE_COLOUR)) {
 				return false;
 			}
-
-			index = (index + 1) % instructions.Length;
 		}
 
 		return true;
 	}
-
-	internal static bool InstructionsCanMatch(Barcode barcode, string instructions)
-	{
-		int index = 0;
-
-		foreach (char code in barcode.Pattern) {
-			if (code is not '?' && instructions[index] is not '?' && code != instructions[index]) {
-				return false;
-			}
-
-			index = (index + 1) % instructions.Length;
-		}
-
-		return true;
-	}
-
 
 	[GenerateIParsable]
 	internal sealed partial record Barcode(string Pattern)
 	{
-		public int UniqueColorsCount = Pattern.Replace("?", "").Distinct().Count();
-		public string UniqueColors = string.Concat(Pattern.Replace("?", "").Distinct());
+		public string UniqueColours = string.Concat(Pattern.Distinct()).Replace($"{ILLEGIBLE_COLOUR}", "");
 
 		public static Barcode Parse(string s) => new(s);
 	}
-
 }
 
 file static class Day04Extensions
 {
+	extension(string s)
+	{
+		public string ReplaceAtIndex(int index, char c) => $"{s[..index]}{c}{s[(index + 1)..]}";
+	}
+
+	extension(IEnumerable<string> lines)
+	{
+		public Day04.Barcode AsOneBigBarcode() => new(string.Concat(lines));
+	}
+
 	extension(Day04.Barcode barcode)
 	{
 		public bool InstructionsMatch(string instructions) => Day04.InstructionsMatch(barcode, instructions);
-		public bool InstructionsCanMatch(string instructions) => Day04.InstructionsCanMatch(barcode, instructions);
-		public int FewestInstructions() => Day04.FigureOutFewestInstructions(barcode);
+		public bool PatternCantMatch(string instructions) => !Day04.InstructionsMatch(barcode, instructions, checkIllegiblePatterns: true);
+		public IEnumerable<string> NextInstructionsAttempt(string pattern) => Day04.NextInstructionsAttempt(pattern, barcode);
+		public IEnumerable<int> FewestInstructions() => [Day04.FewestInstructions(barcode)];
 	}
 
 	extension(IEnumerable<Day04.Barcode> barcodes)
 	{
-		public int FewestInstructions() => barcodes.Sum(Day04.FigureOutFewestInstructions);
+		public IEnumerable<int> FewestInstructions() => barcodes.Select(Day04.FewestInstructions);
 	}
 }
