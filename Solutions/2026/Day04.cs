@@ -23,7 +23,18 @@ public partial class Day04
 		for (int i = barcode.UniqueColorsCount; i <= maxLength; i++) {
 			string subPattern = barcode.Pattern[..i];
 
-			foreach (string instructions in GenerateInstructions(subPattern, barcode.UniqueColors)) {
+			int questionMarkCount = subPattern.Count(c => c == '?');
+
+			if (questionMarkCount == 0) {
+				if (barcode.InstructionsMatch(subPattern)) {
+					VisualiseString($"{subPattern.Length,3} Barcode {barcode.Pattern,-15} matches instructions {subPattern}");
+					return subPattern.Length;
+				} else {
+					continue;
+				}
+			}
+
+			foreach (string instructions in GenerateInstructions(subPattern, barcode.UniqueColors, barcode)) {
 
 				if (instructions.Distinct().Count() < barcode.UniqueColorsCount) {
 					continue;
@@ -36,11 +47,10 @@ public partial class Day04
 			}
 		}
 
-
 		throw new NotImplementedException($"No instructions found for barcode {barcode.Pattern}");
 	}
 
-	internal static IEnumerable<string> GenerateInstructions(string pattern, string uniqueColours)
+	internal static IEnumerable<string> GenerateInstructions(string pattern, string uniqueColours, Barcode barcode)
 	{
 		int questionMarkCount = pattern.Count(c => c == '?');
 
@@ -49,16 +59,18 @@ public partial class Day04
 			yield break;
 		}
 
-		string possiblePermutationColours = uniqueColours;
+		int qIndex = pattern.IndexOf('?');
 
 		foreach (char instruction in uniqueColours) {
 			char[] possiblePattern = pattern.ToCharArray();
 
-
-			possiblePattern[possiblePattern.IndexOf('?')] = instruction;
+			possiblePattern[qIndex] = instruction;
+			if (!barcode.InstructionsCanMatch(new(possiblePattern))) {
+				continue;
+			}
 
 			if (possiblePattern.Any(c => c == '?')) {
-				foreach (string result in GenerateInstructions(new(possiblePattern), uniqueColours)) {
+				foreach (string result in GenerateInstructions(new(possiblePattern), uniqueColours, barcode)) {
 					yield return result;
 				}
 			}
@@ -77,9 +89,22 @@ public partial class Day04
 		int index = 0;
 
 		foreach (char code in barcode.Pattern) {
-			if (code is '?') {
+			if (code is not '?' && code != instructions[index]) {
+				return false;
+			}
 
-			} else if (code != instructions[index]) {
+			index = (index + 1) % instructions.Length;
+		}
+
+		return true;
+	}
+
+	internal static bool InstructionsCanMatch(Barcode barcode, string instructions)
+	{
+		int index = 0;
+
+		foreach (char code in barcode.Pattern) {
+			if (code is not '?' && instructions[index] is not '?' && code != instructions[index]) {
 				return false;
 			}
 
@@ -106,6 +131,7 @@ file static class Day04Extensions
 	extension(Day04.Barcode barcode)
 	{
 		public bool InstructionsMatch(string instructions) => Day04.InstructionsMatch(barcode, instructions);
+		public bool InstructionsCanMatch(string instructions) => Day04.InstructionsCanMatch(barcode, instructions);
 		public int FewestInstructions() => Day04.FigureOutFewestInstructions(barcode);
 	}
 
