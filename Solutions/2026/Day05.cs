@@ -1,11 +1,11 @@
 ﻿namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
-/// Day 05: Title
+/// Day 05: Rhythmic Factory
 /// https://adventofcode.com/
 /// Samples and examples and tests
 /// </summary>
-[Description("")]
+[Description("Rhythmic Factory")]
 [GenerateVisualiser]
 public partial class Day05 {
 
@@ -14,70 +14,77 @@ public partial class Day05 {
 		List<Button> buttons = input[0].As<Microwave>().Buttons;
 
 		List<Button[]> combinationOfButtons = [
-			.. buttons.CombinationsWithReplacement(1).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
-			.. buttons.CombinationsWithReplacement(2).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
-			.. buttons.CombinationsWithReplacement(3).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
+			.. buttons.CombinationsWithReplacement(1).Distinct(),
+			.. buttons.CombinationsWithReplacement(2).Distinct(),
+			.. buttons.CombinationsWithReplacement(3).SelectMany(x => x.Permute()).Distinct(),
 			];
 
-		HashSet<int> results = [0];
-		VisualiseString($"{0,4}: (No buttons pushed)");
+		HashSet<int> seenValues = [0];
+
+		VisualiseString($"\n{0,4}: (No buttons pushed)");
 
 		foreach (IEnumerable<Button> buttonCombo in combinationOfButtons) {
 			Microwave microwave = new([.. buttonCombo]);
-			int value = microwave.Buttons.Aggregate(microwave, (mw, b) => mw.PressButton(b)).Value;
-			if (results.Add(value)) {
-				VisualiseString($"{value,4}: {ButtonsAsString(buttonCombo)}");
+			microwave = microwave.Buttons.Aggregate(microwave, (mw, b) => mw.PressButton(b));
+
+			if (seenValues.Add(microwave.Value)) {
+				microwave.Visualise(buttonCombo);
 			}
 		}
 
-		return results.Sum();
+		return seenValues.Sum();
 	}
 
 	public static int Part2(string[] input)
 	{
-		HashSet<int> results = [0];
-		VisualiseString($"{0,4}: (No buttons pushed)");
-		_ = TryButtonPresses(input[0].As<Microwave>(), results).ToList();
+		HashSet<int> seenValues = [0];
 
-		return results.Sum();
+		_ = TryButtonPresses(input[0].As<Microwave>(), seenValues).ToList();
+
+		return seenValues.Sum();
 	}
 
-	static IEnumerable<Microwave> TryButtonPresses(Microwave microwave, HashSet<int> results)
+	static IEnumerable<Microwave> TryButtonPresses(Microwave microwave, HashSet<int> seenValues)
 	{
 		foreach (Button button in microwave.Buttons) {
 			Microwave newMicrowave = microwave.PressButton(button);
-			if (results.Add(newMicrowave.Value)) {
-				VisualiseString($"{newMicrowave.Value,4}: {ButtonsAsString(newMicrowave.Buttons)}");
+
+			if (seenValues.Add(newMicrowave.Value)) {
 				yield return newMicrowave;
 
-				foreach (Microwave deeperMicrowave in TryButtonPresses(newMicrowave, results)) {
+				foreach (Microwave deeperMicrowave in TryButtonPresses(newMicrowave, seenValues)) {
 					yield return deeperMicrowave;
 				}
 			}
 		}
 	}
 
-	private static string ButtonsAsString(IEnumerable<Button> buttons) => string.Concat(buttons.Select(bc => bc.Name));
+	internal static void VisualiseMicrowave(Microwave microwave, IEnumerable<Button>? buttonCombo)
+	{
+		if(_visualise is null) { return; }
+
+		VisualiseString($"{microwave.Value,4}: {buttonCombo.AsString()}");
+	}
 
 	[GenerateIParsable]
 	internal sealed partial record Microwave(List<Button> Buttons)
 	{
-		public int Value { get; init; } = 0;
+		public int Value { get; private init; } = 0;
 
 		public Microwave PressButton(Button button)
 		{
 			int newValue = button switch
 			{
-				ButtonAppend(var _, int a)            => (Value * 10) + a,
-				ButtonMultiply(var _, int a)          => Value * a,
-				ButtonDivide(var _, int a)            => (int)Math.Floor((double)Value / a),
-				ButtonReplaceAll(var _, int a, int b) => int.Parse(Value.ToString().Replace(a.ToString(), b.ToString())),
-				ButtonOctal(var _)                    => Convert.ToInt32(Convert.ToString(Value, 8)),
-				ButtonBackspace(var _)                => Value / 10,
+				ButtonOct                    => Convert.ToInt32(Convert.ToString(Value, 8)),
+				ButtonBsp                    => Value / 10,
+				ButtonApp(_, int a)          => (Value * 10) + a,
+				ButtonMul(_, int a)          => Value * a,
+				ButtonDiv(_, int a)          => (int)Math.Floor((double)Value / a),
+				ButtonRep(_, char a, char b) => int.Parse(Value.ToString().Replace(a, b)),
 			};
 
 			if (newValue > 9999 ) {
-				newValue = Value;
+				return this;
 			}
 
 			return this with {Value = newValue};
@@ -91,23 +98,40 @@ public partial class Day05 {
 	{
 		public static Button Parse(string s)
 		{
-			string[] parts = s.TrimmedSplit(["[", "]", "*", "/", "->"]);
-			return s switch
+			return s[1..^1] switch
 			{
-				_ when s.Contains("oct")  => new ButtonOctal(s),
-				_ when s.Contains("bksp") => new ButtonBackspace(s),
-				_ when s.Contains('*')    => new ButtonMultiply(s, int.Parse(parts[0])),
-				_ when s.Contains('/')    => new ButtonDivide(s, int.Parse(parts[0])),
-				_ when s.Contains("->")   => new ButtonReplaceAll(s, int.Parse(parts[0]), int.Parse(parts[1])),
-				_                         => new ButtonAppend(s, int.Parse(parts[0]))
+				['o', 'c', 't']          => new ButtonOct(s),
+				['b', 'k', 's', 'p']     => new ButtonBsp(s),
+				['*', .. string a]       => new ButtonMul(s, int.Parse(a)),
+				['/', .. string a]       => new ButtonDiv(s, int.Parse(a)),
+				[var a, '-', '>', var b] => new ButtonRep(s, a, b),
+				[.. string a]            => new ButtonApp(s, int.Parse(a)),
+				_                        => throw new ArgumentException($"Invalid button string: {s}")
 			};
 		}
 	}
 
-	internal record ButtonAppend(string Name, int A) : Button(Name);
-	internal record ButtonMultiply(string Name, int A) : Button(Name);
-	internal record ButtonDivide(string Name, int A) : Button(Name);
-	internal record ButtonReplaceAll(string Name, int A, int B) : Button(Name);
-	internal record ButtonOctal(string Name) : Button(Name);
-	internal record ButtonBackspace(string Name) : Button(Name);
+	internal record ButtonOct(string Name) : Button(Name);
+	internal record ButtonBsp(string Name) : Button(Name);
+	internal record ButtonApp(string Name, int A) : Button(Name);
+	internal record ButtonDiv(string Name, int A) : Button(Name);
+	internal record ButtonMul(string Name, int A) : Button(Name);
+	internal record ButtonRep(string Name, char A, char B) : Button(Name);
+}
+
+
+
+
+file static class Day05Extensions
+{
+	extension(Day05.Microwave microwave)
+	{
+		public void Visualise(IEnumerable<Day05.Button>? buttonCombo = null)
+			=> Day05.VisualiseMicrowave(microwave, buttonCombo);
+	}
+
+	extension(IEnumerable<Day05.Button>? buttons)
+	{
+		public string AsString() => string.Join(' ',buttons?.Select(bc => bc.Name) ?? Array.Empty<string>());
+	}
 }
