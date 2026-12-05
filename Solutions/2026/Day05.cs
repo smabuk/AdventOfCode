@@ -1,6 +1,4 @@
-﻿using static AdventOfCode.Solutions._2026.Day05;
-
-namespace AdventOfCode.Solutions._2026;
+﻿namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
 /// Day 05: Title
@@ -11,64 +9,81 @@ namespace AdventOfCode.Solutions._2026;
 [GenerateVisualiser]
 public partial class Day05 {
 
-	[Init] public static void LoadMicrowave(string[] input) => _microwave = input[0].As<Microwave>();
-	private static Microwave _microwave = default!;
-
-	public static int Part1()
+	public static int Part1(string[] input)
 	{
-		List<Button> buttons = _microwave.Buttons;
+		List<Button> buttons = input[0].As<Microwave>().Buttons;
 
 		List<Button[]> combinationOfButtons = [
-			.. buttons.CombinationsWithReplacement(1).SelectMany(x => x.Permute()).DistinctBy(b => string.Concat(b.Select(bc => bc.Name))),
-			.. buttons.CombinationsWithReplacement(2).SelectMany(x => x.Permute()).DistinctBy(b => string.Concat(b.Select(bc => bc.Name))),
-			.. buttons.CombinationsWithReplacement(3).SelectMany(x => x.Permute()).DistinctBy(b => string.Concat(b.Select(bc => bc.Name))),
+			.. buttons.CombinationsWithReplacement(1).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
+			.. buttons.CombinationsWithReplacement(2).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
+			.. buttons.CombinationsWithReplacement(3).SelectMany(x => x.Permute()).DistinctBy(ButtonsAsString),
 			];
 
-		Dictionary<int, string> results = [];
-		results.Add(0, "(No buttons pushed)");
+		HashSet<int> results = [0];
 		VisualiseString($"{0,4}: (No buttons pushed)");
 
 		foreach (IEnumerable<Button> buttonCombo in combinationOfButtons) {
-			Microwave microwave = new(string.Concat(buttonCombo.Select(bc => bc.Name)), [.. buttonCombo]);
+			Microwave microwave = new([.. buttonCombo]);
 			int value = microwave.Buttons.Aggregate(microwave, (mw, b) => mw.PressButton(b)).Value;
-			if (!results.ContainsKey(value)) {
-				results[value] = microwave.Name;
-				VisualiseString($"{value,4}: {microwave.Name}");
+			if (results.Add(value)) {
+				VisualiseString($"{value,4}: {ButtonsAsString(buttonCombo)}");
 			}
 		}
 
-		return results.Keys.Sum();
+		return results.Sum();
 	}
 
-	public static string Part2() => NO_SOLUTION_WRITTEN_MESSAGE;
+	public static int Part2(string[] input)
+	{
+		HashSet<int> results = [0];
+		VisualiseString($"{0,4}: (No buttons pushed)");
+		_ = TryButtonPresses(input[0].As<Microwave>(), results).ToList();
+
+		return results.Sum();
+	}
+
+	static IEnumerable<Microwave> TryButtonPresses(Microwave microwave, HashSet<int> results)
+	{
+		foreach (Button button in microwave.Buttons) {
+			Microwave newMicrowave = microwave.PressButton(button);
+			if (results.Add(newMicrowave.Value)) {
+				VisualiseString($"{newMicrowave.Value,4}: {ButtonsAsString(newMicrowave.Buttons)}");
+				yield return newMicrowave;
+
+				foreach (Microwave deeperMicrowave in TryButtonPresses(newMicrowave, results)) {
+					yield return deeperMicrowave;
+				}
+			}
+		}
+	}
+
+	private static string ButtonsAsString(IEnumerable<Button> buttons) => string.Concat(buttons.Select(bc => bc.Name));
 
 	[GenerateIParsable]
-	internal sealed partial record Microwave(string Name, List<Button> Buttons)
+	internal sealed partial record Microwave(List<Button> Buttons)
 	{
-		private int _currentValue = 0;
-		public int Value => _currentValue;
+		public int Value { get; init; } = 0;
 
 		public Microwave PressButton(Button button)
 		{
-			_currentValue = button switch
+			int newValue = button switch
 			{
-				ButtonAppend(var _, var a) => (_currentValue * 10) + a,
-				ButtonMultiply(var _, var a) => _currentValue * a,
-				ButtonDivide(var _, var a) => (int)Math.Floor((double)_currentValue / a),
-				ButtonReplaceAll(var _, var a, var b) => int.Parse(_currentValue.ToString().Replace(a.ToString(), b.ToString())),
-				ButtonOctal(var _) => Convert.ToInt32(Convert.ToString(_currentValue, 8)),
-				ButtonBackspace(var _) => _currentValue / 10,
+				ButtonAppend(var _, int a)            => (Value * 10) + a,
+				ButtonMultiply(var _, int a)          => Value * a,
+				ButtonDivide(var _, int a)            => (int)Math.Floor((double)Value / a),
+				ButtonReplaceAll(var _, int a, int b) => int.Parse(Value.ToString().Replace(a.ToString(), b.ToString())),
+				ButtonOctal(var _)                    => Convert.ToInt32(Convert.ToString(Value, 8)),
+				ButtonBackspace(var _)                => Value / 10,
 			};
 
-			return this;
+			if (newValue > 9999 ) {
+				newValue = Value;
+			}
+
+			return this with {Value = newValue};
 		}
 
-
-		public static Microwave Parse(string s)
-		{
-			List<Button> buttons = [.. s.Split().As<Button>()];
-			return new Microwave(s, buttons);
-		}
+		public static Microwave Parse(string s) => new([.. s.Split().As<Button>()]);
 	}
 
 	[GenerateIParsable]
@@ -87,7 +102,6 @@ public partial class Day05 {
 				_                         => new ButtonAppend(s, int.Parse(parts[0]))
 			};
 		}
-
 	}
 
 	internal record ButtonAppend(string Name, int A) : Button(Name);
@@ -96,5 +110,4 @@ public partial class Day05 {
 	internal record ButtonReplaceAll(string Name, int A, int B) : Button(Name);
 	internal record ButtonOctal(string Name) : Button(Name);
 	internal record ButtonBackspace(string Name) : Button(Name);
-
 }
