@@ -1,4 +1,6 @@
-﻿namespace AdventOfCode.Solutions._2026;
+﻿using System.Collections.Immutable;
+
+namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
 /// Day 05: Rhythmic Factory
@@ -11,7 +13,7 @@ public partial class Day05 {
 
 	public static int Part1(string[] input)
 	{
-		List<Button> buttons = input[0].As<Microwave>().Buttons;
+		List<Button> buttons = [.. input[0].As<Microwave>().Buttons];
 
 		List<Button[]> combinationOfButtons = [
 			.. buttons.CombinationsWithReplacement(1).Distinct(),
@@ -67,7 +69,7 @@ public partial class Day05 {
 	}
 
 	[GenerateIParsable]
-	internal sealed partial record Microwave(List<Button> Buttons)
+	internal sealed partial record Microwave(ImmutableList<Button> Buttons)
 	{
 		public int Value { get; private init; } = 0;
 
@@ -111,12 +113,12 @@ public partial class Day05 {
 		}
 	}
 
-	internal record ButtonOct(string Name) : Button(Name);
-	internal record ButtonBsp(string Name) : Button(Name);
-	internal record ButtonApp(string Name, int A) : Button(Name);
-	internal record ButtonDiv(string Name, int A) : Button(Name);
-	internal record ButtonMul(string Name, int A) : Button(Name);
-	internal record ButtonRep(string Name, char A, char B) : Button(Name);
+	private sealed record ButtonOct(string Name) : Button(Name);
+	private sealed record ButtonBsp(string Name) : Button(Name);
+	private sealed record ButtonApp(string Name, int A) : Button(Name);
+	private sealed record ButtonDiv(string Name, int A) : Button(Name);
+	private sealed record ButtonMul(string Name, int A) : Button(Name);
+	private sealed record ButtonRep(string Name, char A, char B) : Button(Name);
 }
 
 
