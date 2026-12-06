@@ -16,7 +16,12 @@ public partial class Day06
 								.BuildConnections()
 								.Untangle();
 
-	public static int Part1() => _lightingGrid[_lightingGrid.XMax / 2, _lightingGrid.YMax / 2];
+	public static int Part1()
+	{
+		Point centre = new(_lightingGrid.XMax / 2, _lightingGrid.YMax / 2);
+		VisualiseLightingGrid(_lightingGrid, centre);
+		return _lightingGrid[centre];
+	}
 
 	public static string Part2()
 	{
@@ -58,8 +63,6 @@ public partial class Day06
 			= new LightingGrid(gridSize, gridSize)
 			.FillInTheEdges(lightConnections)
 			.FillInTheMiddle(lightConnections);
-
-		VisualiseLightingGrid(lightingGrid);
 
 		return lightingGrid;
 	}
@@ -140,7 +143,9 @@ public partial class Day06
 				Point id3 = (Point)rotatedGrid.FindAsPoint(lm => lm == 3)! - offset;
 
 				if (id1 == targetId1 && id2 == targetId2 && id3 == targetId3) {
-					return (Point)rotatedGrid.FindAsPoint(lm => lm == targetId)! - offset;
+					Point target = (Point)rotatedGrid.FindAsPoint(lm => lm == targetId)! - offset;
+					VisualiseLightingGrid(rotatedGrid, id1 + offset, id2 + offset, id3 + offset, target + offset);
+					return target;
 				}
 			}
 		}
@@ -160,25 +165,36 @@ public partial class Day06
 		}
 	}
 
-	private static void VisualiseLightingGrid(LightingGrid lightingGrid)
+	private static void VisualiseLightingGrid(LightingGrid lightingGrid, params Point[] centre)
 	{
 		if (_visualise is null) { return; }
 
+		VisualiseString("\nLighting Grid");
+
 		int padSize = (lightingGrid.Width * lightingGrid.Height).ToString().Length + 1;
 
-		List<string> lines = [];
 		StringBuilder line = new();
 		foreach (int y in lightingGrid.RowIndexes()) {
 			_ = line.Clear();
 			foreach (int x in lightingGrid.ColIndexes()) {
 				string cell = ($"{lightingGrid[x, y]}" ?? "");
-				_ = line.Append(cell.PadLeft(padSize, x == 0 ? ' ' : '-'));
+				string cellValue = $"{cell.PadLeft(padSize, x == 0 ? ' ' : '-')}";
+
+				if (_visualise.IsCapableOfMarkup()) {
+					if (centre.Contains(new Point(x, y))) {
+						cellValue = $"[cyan][bold]{cellValue}[/][/]";
+					}
+				}
+
+				_ = line.Append(cellValue);
 			}
 
-			lines.Add(line.ToString());
+			if (_visualise.IsCapableOfMarkup()) {
+				VisualiseStringWithMarkup(line.ToString());
+			} else {
+				VisualiseString(line.ToString());
+			}
 		}
-
-		VisualiseStrings(lines, "Lighting Grid");
 	}
 }
 

@@ -79,7 +79,7 @@ public partial class Day05 {
 				ButtonBsp                    => Value / 10,
 				ButtonApp(_, int a)          => (Value * 10) + a,
 				ButtonMul(_, int a)          => Value * a,
-				ButtonDiv(_, int a)          => (int)Math.Floor((double)Value / a),
+				ButtonDiv(_, int a)          => Value / a,
 				ButtonRep(_, char a, char b) => int.Parse(Value.ToString().Replace(a, b)),
 			};
 
