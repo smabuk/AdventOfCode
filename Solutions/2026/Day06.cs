@@ -70,33 +70,23 @@ public partial class Day06
 
 	internal static LightingGrid FillInTheEdges(LightingGrid lightingGrid, Dictionary<LightingId, HashSet<LightingId>> lightConnections)
 	{
-		List<LightingId> corners = [.. lightConnections.Where(lc => lc.Value.Count is 2).Select(lc => lc.Key)];
-		List<LightingId> edges   = [.. lightConnections.Where(lc => lc.Value.Count is 3).Select(lc => lc.Key)];
+		List<LightingId> edges = [.. lightConnections.Where(kvp => kvp.Value.Count is 2 or 3).Select(kvp => kvp.Key)];
 
 		Point index = Point.Zero;
-		lightingGrid[index] = corners[0];
-		_ = corners.Remove(lightingGrid[index]);
+		lightingGrid[index] = lightConnections.First(kvp => kvp.Value.Count is 2).Key;
+		_ = edges.Remove(lightingGrid[index]);
 
-		foreach (Direction direction in new[] { Direction.Right, Direction.Down, Direction.Left, Direction.Up }) {
-			for (int edgeIx = 0; edgeIx < lightingGrid.XMax; edgeIx++) {
-				Point previousIndex = index;
-				index = index.Move(direction);
+		Direction direction = Direction.Right;
+		while(edges.Count > 0) {
+			Point previousIndex = index;
+			index = index.Move(direction);
 
-				if (index.X == 0 && index.Y == 0) {
-					break;
-				}
+			LightingId nextLightId = lightConnections[lightingGrid[previousIndex]].First(lid => edges.Contains(lid));
+			lightingGrid[index] = nextLightId;
+			_ = edges.Remove(nextLightId);
 
-				LightingId nextLightId = edgeIx == lightingGrid.XMax - 1
-					? lightConnections[lightingGrid[previousIndex]].First(lid => corners.Contains(lid))
-					: lightConnections[lightingGrid[previousIndex]].First(lid =>   edges.Contains(lid));
-
-				if (edgeIx == lightingGrid.XMax) {
-					_ = corners.Remove(lightingGrid[previousIndex]);
-				} else {
-					_ =   edges.Remove(lightingGrid[previousIndex]);
-				}
-
-				lightingGrid[index] = nextLightId;
+			if (lightConnections[nextLightId].Count is 2) {
+				direction = direction.TurnRight();
 			}
 		}
 
@@ -105,7 +95,7 @@ public partial class Day06
 
 	internal static LightingGrid FillInTheMiddle(LightingGrid lightingGrid, Dictionary<LightingId, HashSet<LightingId>> lightConnections)
 	{
-		List<LightingId> middle = [.. lightConnections.Where(lc => lc.Value.Count == 4).Select(lc => lc.Key)];
+		List<LightingId> middle = [.. lightConnections.Where(kvp => kvp.Value.Count == 4).Select(kvp => kvp.Key)];
 
 		for (int y = 1; y < lightingGrid.YMax; y++) {
 			for (int x = 1; x < lightingGrid.XMax; x++) {
@@ -135,12 +125,12 @@ public partial class Day06
 			foreach (int rotation in Enumerable.Sequence(0, 270, 90)) {
 				LightingGrid rotatedGrid = flippedGrid.Rotate(rotation);
 
-				Point id1 = (Point)rotatedGrid.FindAsPoint(id => id == 1)!;
+				Point id1 = (Point)rotatedGrid.FindAsPoint(id => id is 1)!;
 				Point offset = id1 - targetId1;
 
 				id1 -= offset;
-				Point id2 = (Point)rotatedGrid.FindAsPoint(id => id == 2)! - offset;
-				Point id3 = (Point)rotatedGrid.FindAsPoint(id => id == 3)! - offset;
+				Point id2 = (Point)rotatedGrid.FindAsPoint(id => id is 2)! - offset;
+				Point id3 = (Point)rotatedGrid.FindAsPoint(id => id is 3)! - offset;
 
 				if (id1 == targetId1 && id2 == targetId2 && id3 == targetId3) {
 					Point target = (Point)rotatedGrid.FindAsPoint(id => id == targetId)! - offset;
