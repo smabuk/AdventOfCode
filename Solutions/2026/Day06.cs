@@ -1,4 +1,6 @@
-﻿namespace AdventOfCode.Solutions._2026;
+﻿using LightingGrid = Smab.Helpers.Grid<int>;
+
+namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
 /// Day 06: Obscured Airfield https://adventofcode.com/ Samples and examples and tests
@@ -8,66 +10,28 @@
 public partial class Day06
 {
 
-	[Init]
-	public static void LoadLightMap(string[] input)
-	{
-		IEnumerable<Instruction> _instructions = [.. input.As<Instruction>()];
-		Dictionary<int, HashSet<int>> lightConnections = BuildConnections(_instructions);
-		_lightingGrid = Untangle(lightConnections);
-	}
+	[Init] public static void LoadLightMap(string[] input)
+		=> _lightingGrid = input.As<Instruction>()
+								.BuildConnections()
+								.Untangle();
 
-	private static Grid<int> _lightingGrid = default!;
+	private static LightingGrid _lightingGrid = default!;
 
 	public static int Part1() => _lightingGrid[_lightingGrid.Width / 2, _lightingGrid.Height / 2];
 
 	public static string Part2()
 	{
-		bool isTest = _lightingGrid.Width < 5;
+		(Point targetId1, Point targetId2, Point targetId3, int targetId) = _lightingGrid.Width < 5
+			? (new Point(11, 20), new Point(10, 22), new Point(12, 20), 7)       // Test values
+			: (new Point(47, 30), new Point(29, 59), new Point(56, 35), 2026);   // Actual values
 
-		Point targetId1 = new(47, 30);
-		Point targetId2 = new(29, 59);
-		Point targetId3 = new(56, 35);
-		int targetId = 2026;
-
-		if (isTest) {
-			targetId1 = new(11, 20);
-			targetId2 = new(10, 22);
-			targetId3 = new(12, 20);
-			targetId = 7;
-		}
-
-		Point lightTargetId = default!;
-		for (int flip = 0; flip < 4; flip++) {
-			Grid<int> flippedGrid = flip switch
-			{
-				0 => _lightingGrid,
-				1 => _lightingGrid.FlipHorizontally(),
-				2 => _lightingGrid.FlipVertically(),
-				3 => _lightingGrid.FlipHorizontally().FlipVertically(),
-				_ => _lightingGrid
-			};
-
-			foreach (int rotation in Enumerable.Sequence(0, 270, 90)) {
-				Grid<int> rotatedGrid = flippedGrid.Rotate(rotation);
-
-				Point id1 = (Point)rotatedGrid.FindAsPoint(lm => lm == 1)!;
-				Point offset = id1 - targetId1;
-
-				id1 -= offset;
-				Point id2 = (Point)rotatedGrid.FindAsPoint(lm => lm == 2)! - offset;
-				Point id3 = (Point)rotatedGrid.FindAsPoint(lm => lm == 3)! - offset;
-
-				if (id1 == targetId1 && id2 == targetId2 && id3 == targetId3) {
-					lightTargetId = (Point)rotatedGrid.FindAsPoint(lm => lm == targetId)! - offset;
-					break;
-				}
-			}
-		}
+		Point lightTargetId =  _lightingGrid.FindTarget(targetId1, targetId2, targetId3, targetId);
 
 		return $"{lightTargetId.X},{lightTargetId.Y}";
 	}
 
-	private static Dictionary<int, HashSet<int>> BuildConnections(IEnumerable<Instruction> instructions)
+
+	internal static Dictionary<int, HashSet<int>> BuildConnections(IEnumerable<Instruction> instructions)
 	{
 		Dictionary<int, HashSet<int>> lightConnections = [];
 
@@ -92,16 +56,16 @@ public partial class Day06
 		return lightConnections;
 	}
 
-	private static Grid<int> Untangle(Dictionary<int, HashSet<int>> lightConnections)
+	internal static LightingGrid Untangle(Dictionary<int, HashSet<int>> lightConnections)
 	{
 		int gridSize = (lightConnections.Count(lm => lm.Value.Count == 3) / 4) + 2;
-		Grid<int> lightingGrid = new(gridSize, gridSize);
+		LightingGrid lightingGrid = new(gridSize, gridSize);
 
 		List<int> corners = [.. lightConnections.Where(lm => lm.Value.Count == 2).Select(lm => lm.Key)];
 		List<int> edges = [.. lightConnections.Where(lm => lm.Value.Count == 3).Select(lm => lm.Key)];
 		List<int> middle = [.. lightConnections.Where(lm => lm.Value.Count == 4).Select(lm => lm.Key)];
 
-		// Start with a corner and work around the edges in a clockwise direction, filling in the light map
+		// Start with a corner and work around the edges in a clockwise direction, filling in the lighting grid
 		Point index = new(0, 0);
 		lightingGrid[index] = corners[0];
 		_ = corners.Remove(corners[0]);
@@ -138,7 +102,7 @@ public partial class Day06
 			}
 		}
 
-		// Fill in the middle of the light map
+		// Fill in the middle of the lighting grid
 		for (int y = 1; y < gridSize - 1; y++) {
 			for (int x = 1; x < gridSize - 1; x++) {
 				Point previousIndex = new(x, y - 1);
@@ -154,7 +118,38 @@ public partial class Day06
 		return lightingGrid;
 	}
 
-	private static void VisualiseLightMap(Grid<int> lightingGrid)
+	internal static Point FindTarget(LightingGrid lightingGrid, Point targetId1, Point targetId2, Point targetId3, int targetId)
+	{
+		for (int flip = 0; flip < 4; flip++) {
+			LightingGrid flippedGrid = flip switch
+			{
+				0 => lightingGrid,
+				1 => lightingGrid.FlipHorizontally(),
+				2 => lightingGrid.FlipVertically(),
+				3 => lightingGrid.FlipHorizontally().FlipVertically(),
+				_ => lightingGrid
+			};
+
+			foreach (int rotation in Enumerable.Sequence(0, 270, 90)) {
+				LightingGrid rotatedGrid = flippedGrid.Rotate(rotation);
+
+				Point id1 = (Point)rotatedGrid.FindAsPoint(lm => lm == 1)!;
+				Point offset = id1 - targetId1;
+
+				id1 -= offset;
+				Point id2 = (Point)rotatedGrid.FindAsPoint(lm => lm == 2)! - offset;
+				Point id3 = (Point)rotatedGrid.FindAsPoint(lm => lm == 3)! - offset;
+
+				if (id1 == targetId1 && id2 == targetId2 && id3 == targetId3) {
+					return (Point)rotatedGrid.FindAsPoint(lm => lm == targetId)! - offset;
+				}
+			}
+		}
+
+		throw new InvalidOperationException("Target not found.");
+	}
+
+	private static void VisualiseLightMap(LightingGrid lightingGrid)
 	{
 		if (_visualise is null) { return; }
 
@@ -181,11 +176,11 @@ public partial class Day06
 			visualGrid[cell.Index] = cell.Value.ToString()[^1];
 		}
 
-		VisualiseStrings(lines, "Light Map");
+		VisualiseStrings(lines, "Lighting Grid");
 	}
 
 	[GenerateIParsable]
-	private sealed partial record Instruction(int LightId, List<int> LightIds)
+	internal sealed partial record Instruction(int LightId, List<int> LightIds)
 	{
 		public static Instruction Parse(string s)
 		{
@@ -194,5 +189,23 @@ public partial class Day06
 			List<int> lightIds = [.. parts[1].TrimmedSplit(',').Select(int.Parse)];
 			return new Instruction(lightId, lightIds);
 		}
+	}
+}
+
+file static class Day06Extensions
+{
+	extension(LightingGrid grid)
+	{
+		public Point FindTarget(Point targetId1, Point targetId2, Point targetId3, int targetId) => Day06.FindTarget(grid, targetId1, targetId2, targetId3, targetId);
+	}
+
+	extension(IEnumerable<Day06.Instruction> instructions)
+	{
+		public Dictionary<int, HashSet<int>> BuildConnections() => Day06.BuildConnections(instructions);
+	}
+
+	extension(Dictionary<int, HashSet<int>> connections)
+	{
+		public LightingGrid Untangle() => Day06.Untangle(connections);
 	}
 }
