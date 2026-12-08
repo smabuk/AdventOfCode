@@ -83,11 +83,11 @@ public partial class Day08
 			return new string(result);
 		}
 
-		private static char GetCharAt(string seed, long index, List<long> lengths)
+		private static char GetCharAt(string seed, long index, List<long> stepLengths)
 		{
 			// Work backwards from last step
-			for (int step = lengths.Count - 1; step >= 1; step--) {
-				long prevLen = lengths[step - 1];
+			for (int step = stepLengths.Count - 1; step >= 1; step--) {
+				long prevLen = stepLengths[step - 1];
 				long stepNo = step;
 				long appendStart = step - 1;
 				long appendLen = stepNo;
@@ -105,18 +105,14 @@ public partial class Day08
 
 		private static List<long> GetStepLengths(string seed, long passwordStart, int passwordLength)
 		{
-			List<long> lengths = [seed.Length];
+			List<long> stepLengths = [
+				.. SequenceHelpers
+					.TriangularNumbersWhile<long>(n => n <= (passwordStart + passwordLength - 1), startAtZero: true)
+					.Select(n => n + seed.Length)];
 
-			while (lengths[^1] <= passwordStart + passwordLength - 1) {
-				long prevLen = lengths[^1];
-				long stepNo = lengths.Count;
-				long newLen = prevLen + stepNo;
-				lengths.Add(newLen);
-			}
+			VisualiseString($"Steps: {stepLengths.Count - 1}");
 
-			VisualiseString($"Steps: {lengths.Count - 1}");
-
-			return lengths;
+			return stepLengths;
 		}
 
 
