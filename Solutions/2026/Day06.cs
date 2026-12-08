@@ -172,7 +172,7 @@ public partial class Day06
 
 				if (_visualise.IsCapableOfMarkup()) {
 					if (centre.Contains(new Point(x, y))) {
-						cellValue = $"[cyan][bold]{cellValue}[/][/]";
+						cellValue = $"[cyan]{cellValue}[/]";
 					}
 				}
 

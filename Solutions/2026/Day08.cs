@@ -57,13 +57,14 @@ public partial class Day08
 				Step = Step + 1,
 			};
 
-			string[] visualiseStrings = [
-				$"{Value}",
-				$"{new string(' ', Step)}{new string('^', Step + 1)}{new string(' ', nextPassword.Length - (Step  * 3) + 2)}{new string('v', (Step + 1))}",
-				$"{nextPassword.Value}",
-			];
-
-			VisualiseStrings(visualiseStrings, $"Step {Step + 1}");
+			VisualiseString($"\nStep {Step + 1}");
+			if(_visualise.IsCapableOfMarkup()) {
+				VisualiseStringWithMarkup($"{nextPassword.Value[..Step]}[cyan]{nextPassword.Value[(Step)..(Step + Step + 1)]}[/]{nextPassword.Value[(Step + Step + 1)..^(Step + 1)]}[cyan]{nextPassword.Value[^(Step + 1)..]}[/]");
+			} else {
+				VisualiseString($"{Value}");
+				VisualiseString($"{new string(' ', Step)}{new string('^', Step + 1)}{new string(' ', nextPassword.Length - ((Step * 3) + 2))}{new string('v', (Step + 1))}");
+				VisualiseString($"{nextPassword.Value}");
+			}
 
 			return nextPassword;
 		}
