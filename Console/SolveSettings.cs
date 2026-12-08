@@ -26,7 +26,8 @@ internal sealed class SolveSettings : CommandSettings
 
 	[CommandOption("--vt|--visual-time <TIMESPAN>")]
 	[Description("Time to wait for visuals (format: hh:mm:ss.ms). Default is 00:00:00.100")]
-	public TimeSpan VisualTime { get; init; } = new TimeSpan(0, 0, 0, 0, 100);
+	//public TimeSpan VisualTime { get; init; } = new TimeSpan(0, 0, 0, 0, 100);
+	public TimeSpan VisualTime { get; init; } = new TimeSpan(0, 0, 0, 0, 0);
 
 	[CommandOption("--vd|--visual-delay <MILLISECONDS>")]
 	[Description("Time to wait for visuals in milliseconds. Overrides --visual-time if specified.")]
