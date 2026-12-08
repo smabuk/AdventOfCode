@@ -14,6 +14,12 @@ public partial class Day08
 		int passwordStart = int.Parse(input[1].TrimmedSplit(':')[^1]);
 		int passwordLength = int.Parse(input[2].TrimmedSplit(':')[^1]);
 
+		VisualiseStrings([
+			$"Seed: {seed}",
+			$"Password  start: {passwordStart}",
+			$"Password length: {passwordLength}",
+		]);
+
 		Password password = Password.Seed(seed);
 
 		while (password.Length < passwordStart + passwordLength) {
@@ -30,7 +36,13 @@ public partial class Day08
 		int passwordLength = int.Parse(input[2].TrimmedSplit(':')[^1]);
 
 		// Test input starts with 'a', so we don't add the extra 100_000_000_000_000 offset.
-		passwordStart += seed[0] == 'a' ? 0 : 100_000_000_000_000;
+		passwordStart += seed.StartsWith('a') ? 0 : 100_000_000_000_000;
+
+		VisualiseStrings([
+			$"Seed: {seed}",
+			$"Password  start: {passwordStart}",
+			$"Password length: {passwordLength}",
+		]);
 
 		List<long> stepLengths = GetStepLengths(seed, passwordStart, passwordLength);
 
@@ -47,6 +59,8 @@ public partial class Day08
 			long newLen = prevLen + stepNo;
 			lengths.Add(newLen);
 		}
+
+		VisualiseString($"Steps: {lengths.Count - 1}");
 
 		return lengths;
 	}
@@ -92,10 +106,24 @@ public partial class Day08
 		public static Password Seed(string seed) => new() { Value = seed, Step = 0 };
 
 		public Password Iterate()
-			=> this with
+		{
+			int nextStep = Step + 1;
+			Password nextPassword = this with
 			{
 				Value = $"{Value}{new([.. Value[(Step)..((Step * 2) + 1)].Reverse()])}",
-				Step = Step + 1,
+				Step = nextStep,
 			};
+
+			string[] visualiseStrings = [
+				$"{Value}",
+				$"{new string(' ', Step)}{new string('^', nextStep)}{new string(' ', nextPassword.Length - (Step + nextStep + nextStep))}{new string('v', nextStep)}",
+				$"{nextPassword.Value}",
+			];
+
+			VisualiseStrings(visualiseStrings, $"Step {nextStep}");
+
+			return nextPassword;
+		}
 	}
 }
+
