@@ -159,7 +159,7 @@ public class VisualiserGenerator : IIncrementalGenerator
 					{
 						if (_visualise is not null) {
 							replacements = _visualise.IsCapableOfMarkup()
-								? [.. replacements.Select(m => (m.Replacement is ['[', .., ']'] ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
+								? [.. replacements.Select(m => (m.Replacement is (['[', .., ']'] and not [.., '/', ']']) ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
 								: [.. replacements.Where(m => m.Replacement is not ['[', .., ']'])];
 
 							string[] start = _visualise.IsCapableOfMarkup()
@@ -188,7 +188,7 @@ public class VisualiserGenerator : IIncrementalGenerator
 					{
 						if (_visualise is not null) {
 							replacements = _visualise.IsCapableOfMarkup()
-								? [.. replacements.Select(m => (m.Replacement is ['[', .. , ']'] ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
+								? [.. replacements.Select(m => (m.Replacement is (['[', .., ']'] and not [.., '/', ']']) ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
 								: [.. replacements.Where(m => m.Replacement is not ['[', .., ']'])];
 
 							string[] start = _visualise.IsCapableOfMarkup()
@@ -226,7 +226,7 @@ public class VisualiserGenerator : IIncrementalGenerator
 						if (_visualise is not null)
 						{
 							replacements = _visualise.IsCapableOfMarkup()
-								? [.. replacements.Select(m => (m.Replacement is ['[', .. , ']'] ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
+								? [.. replacements.Select(m => (m.Replacement is (['[', .., ']'] and not [.., '/', ']']) ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
 								: [.. replacements.Where(m => m.Replacement is not ['[', .., ']'])];
 
 							string processedString = stringToSend;
