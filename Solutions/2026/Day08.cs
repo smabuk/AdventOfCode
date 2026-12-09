@@ -12,23 +12,23 @@ public partial class Day08
 		Password
 			.Parse(input)
 			.IteratePasswords()
-			.ReturnValue;
+			.SpecialWord;
 
 	public static string Part2(string[] input) =>
 		Password
 			.Parse(input, true)
-			.ReturnValue;
+			.SpecialWord;
 
 	internal sealed partial record Password()
 	{
 		public required string Value { get; init; }
 		public int Step { get; private set; }
 		public int Length => Value.Length;
-		public bool HasReturnValue => Length >= returnStart + returnLength;
+		public bool HasSpecialWord => Length >= returnStart + returnLength;
 
 		List<long> StepLengths = [];
 
-		public string ReturnValue
+		public string SpecialWord
 			=> isPart2 is false
 				? Value[((int)returnStart - 1)..((int)returnStart - 1 + returnLength)]
 				: GetPassword();
@@ -42,7 +42,7 @@ public partial class Day08
 		{
 			Password currentPassword = this;
 
-			while (currentPassword.HasReturnValue is false) {
+			while (currentPassword.HasSpecialWord is false) {
 				currentPassword = currentPassword.Iterate();
 			}
 
