@@ -1,6 +1,4 @@
-﻿using static AdventOfCode.Solutions._2026.Day11;
-
-namespace AdventOfCode.Solutions._2026;
+﻿namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
 /// Day 11: Sprawling Warehouse https://adventofcode.com/ Samples and examples and tests
@@ -19,6 +17,11 @@ public partial class Day11
 
 	public static long Part2()
 	{
+		// Pretty sure this is going to need the overlapping regions algorithm I've previously implemented
+
+
+
+
 		//List<long> answers = [412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
 		//					  448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
 		//					  478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507];
@@ -47,8 +50,8 @@ public partial class Day11
 
 		List<Computer> computers = [new(2026)];
 		foreach (Instruction instruction in _instructions.Reverse()) {
-			List<Instruction> undoInstructions = instruction.Undo();
-			computers = [.. undoInstructions.SelectMany(undo => computers.OrderBy(comp => comp.Acc).Select(comp => comp.Execute(undo))).DistinctBy(comp => comp.Acc)];
+			//List<Instruction> undoInstructions = instruction.Undo();
+			computers = [.. computers.OrderBy(comp => comp.Acc).SelectMany(comp => comp.Undo(instruction))];
 			instructionResults[instruction].UnionWith(computers.Select(comp => comp.Acc));
 		}
 
@@ -148,6 +151,52 @@ public partial class Day11
 			VisualiseString($"Acc {Acc,10} => {computer.Acc,10} - Instruction: {instruction}");
 			return computer;
 		}
+
+		public List<Computer> Undo(Instruction instruction)
+		{
+			List<Instruction> undoInstructions = instruction.Undo();
+
+			List<Computer> computers = instruction switch
+			{
+				InstrAdd(long value, null) => [new Computer(Acc - value)],
+				InstrSub(long value, null) => [new Computer(value - Acc)],
+				InstrAdd(long value, IfClause ifClause) => ifClause switch
+				{
+					LessThan(long byValue) when Acc < byValue => [new Computer(Acc - value), this],
+					GrtrThan(long byValue) when Acc > byValue => [new Computer(Acc - value), this],
+					_ => [new Computer(value - Acc), this],
+				},
+				InstrSub(long value, IfClause ifClause) => ifClause switch
+				{
+					LessThan(long byValue) when Acc < byValue => [new Computer(value - Acc), this],
+					GrtrThan(long byValue) when Acc > byValue => [new Computer(value - Acc), this],
+					_ => [new Computer(value - Acc), this],
+				},
+				//InstrSubUndo(long value, null) => new Computer((value - Acc)),
+				//InstrAdd(long value, IfClause ifClause) => ifClause switch
+				//{
+				//	LessThan(long byValue) when Acc < byValue => new Computer(Acc + value),
+				//	GrtrThan(long byValue) when Acc > byValue => new Computer(Acc + value),
+				//	_ => this,
+				//},
+				//InstrSub(long value, IfClause ifClause) => ifClause switch
+				//{
+				//	LessThan(long byValue) when Acc < byValue => new Computer(value - Acc),
+				//	GrtrThan(long byValue) when Acc > byValue => new Computer(value - Acc),
+				//	_ => this,
+				//},
+				//InstrSubUndo(long value, IfClause ifClause) => ifClause switch
+				//{
+				//	LessThan(long byValue) when Acc < byValue => new Computer((value - Acc)),
+				//	GrtrThan(long byValue) when Acc > byValue => new Computer((value - Acc)),
+				//	_ => this,
+				//},
+				_ => throw new NotImplementedException($"Instruction not implemented: {instruction}")
+			};
+
+			VisualiseString($"Acc {Acc,10} => {Acc,10} - Instruction: {instruction}");
+			return [.. computers.Where(comp => comp.Acc > 0)];
+		}
 	}
 
 	[GenerateIParsable]
@@ -202,15 +251,15 @@ public partial class Day11
 	internal sealed record InstrSub(long Value, IfClause? IfClause = null) : Instruction(Value, IfClause)
 	{
 		public override string ToString() => IfClause is null
-			? $"{nameof(InstrSub)}: Acc = Acc - {Value}"
-			: $"{nameof(InstrSub)}: Acc = Acc - {Value} if {IfClause}";
+			? $"{nameof(InstrSub)}: Acc = {Value} - Acc"
+			: $"{nameof(InstrSub)}: Acc = {Value} - Acc if {IfClause}";
 	}
 
 	internal sealed record InstrSubUndo(long Value, IfClause? IfClause = null) : Instruction(Value, IfClause)
 	{
 		public override string ToString() => IfClause is null
-			? $"{nameof(InstrSubUndo)}: Acc = {Value} - Acc"
-			: $"{nameof(InstrSubUndo)}: Acc = {Value} - Acc if {IfClause}";
+			? $"{nameof(InstrSubUndo)}: Acc = Acc - {Value}"
+			: $"{nameof(InstrSubUndo)}: Acc = Acc - {Value} if {IfClause}";
 	}
 
 	[GenerateIParsable]
@@ -218,8 +267,8 @@ public partial class Day11
 	{
 		public IfClause Undo(long byValue) => this switch
 		{
-			LessThan(long value) => new GrtrThan(value + 1 - byValue),
-			GrtrThan(long value) => new LessThan(value -1 + byValue),
+			LessThan(long value) => new LessThan(value - byValue + 1),
+			GrtrThan(long value) => new GrtrThan(value + byValue),
 		};
 
 		public static IfClause Parse(string s) => ParseFromArray(s[0..1], s[2..]);
