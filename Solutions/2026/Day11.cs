@@ -15,8 +15,10 @@ public partial class Day11
 			.Aggregate(new Computer(2026), (comp, instr) => comp.Execute(instr))
 			.Acc;
 
-	public static long Part2()
+	public static string Part2()
 	{
+		return NO_SOLUTION_MESSAGE;
+
 		// Pretty sure this is going to need the overlapping regions algorithm I've previously implemented
 
 
@@ -46,7 +48,9 @@ public partial class Day11
 
 		//List<long> possibleStarts = [.. FindPossibleStarts(new Computer(2026), [.._instructions]).Order()];
 
+#pragma warning disable CS0162 // Unreachable code detected
 		Dictionary<Instruction, HashSet<long>> instructionResults = _instructions.ToDictionary(instr => instr, instr => new HashSet<long>());
+#pragma warning restore CS0162 // Unreachable code detected
 
 		List<Computer> computers = [new(2026)];
 		foreach (Instruction instruction in _instructions.Reverse()) {
@@ -56,7 +60,7 @@ public partial class Day11
 		}
 
 		VisualiseStrings(["\nInstruction Results:", ..instructionResults.Select(kvp => $"{kvp.Key,-50} => [{string.Join(", ", kvp.Value.Order())}]")]);
-		return computers.Select(comp => comp.Acc).Distinct().Count();
+		return computers.Select(comp => comp.Acc).Distinct().Count().ToString();
 	}
 
 	private static IEnumerable<long> FindPossibleStarts(Computer computer, List<Instruction> instructions)

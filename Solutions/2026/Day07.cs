@@ -24,7 +24,8 @@ public partial class Day07
 	public static string Part2()
 	{
 		VisualiseString("");
-
+		return NO_SOLUTION_MESSAGE;
+#pragma warning disable CS0162 // Unreachable code detected
 		return _instructions
 			//.PruneFor("X")
 			.ToList()
@@ -33,6 +34,7 @@ public partial class Day07
 			.SolveForTargetLocation("X")
 			.AsResultString()
 			;
+#pragma warning restore CS0162 // Unreachable code detected
 	}
 
 	internal static Point SolveForTargetLocation(string targetName, List<Instruction> instructions, Dictionary<string, InstructionOrLocation> results, Instruction? prev = null)
