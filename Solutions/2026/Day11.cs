@@ -70,11 +70,9 @@ public partial class Day11
 		}
 
 		Instruction instruction = instructions[^1];
-		Instruction nextInstruction = instructions[^2];
+		//Instruction nextInstruction = instructions[^2];
 
-		List<long> possibleStarts = [];
-
-		possibleStarts = instruction switch
+		List<long> possibleStarts = instruction switch
 		{
 			InstrAdd(long value, null) => [.. FindPossibleStarts(new Computer(computer.Acc - value), instructions[..^1])],
 			InstrSub(long value, null) => [.. FindPossibleStarts(new Computer(value - computer.Acc), instructions[..^1])],
