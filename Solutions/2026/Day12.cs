@@ -1,273 +1,165 @@
-﻿using System.Numerics;
-
-namespace AdventOfCode.Solutions._2026;
+﻿namespace AdventOfCode.Solutions._2026;
 
 /// <summary>
-/// Day 12: Title https://adventofcode.com/ Samples and examples and tests
+/// Day 12: Unfathomable Workshop
+/// https://adventofcode.com/
+/// Samples and examples and tests
 /// </summary>
-[Description("")]
+[Description("Unfathomable Workshop")]
 [GenerateVisualiser]
 public partial class Day12
 {
 	const char WALL = '#';
-	const char EMPTY = '.';
-	const long WALL_COST = long.MaxValue;
+	const long NO_ROUTE = long.MaxValue;
 
-	[Init]
-	public static void LoadRoomsSchematic(string[] input)
-	{
-		List<List<string>[]> roomsInput = [.. input.SplitBy(s => s == "").Chunk(3)];
-		_schematics = roomsInput
-			.Select(Schematic.Parse)
-			.ToDictionary(s => s.Name);
-	}
+	static Rooms _rooms = [];
 
-	private static Dictionary<char, Schematic> _schematics = [];
+	[Init] public static void LoadRooms(string[] input) => _rooms = Rooms.Parse(input);
 
 	public static long Part1()
 	{
-		// entrances and exits are at the middle of left, top, right and bottom
-		// examing paths across the rooms the always enter and exit at the mid points
-		// need to generate "heat maps" for each room, and then combine them to find the shortest path from entrance to exit
-		// at each recursion we reduce the value of the room, and then we can combine the heat maps to find the shortest path
+		const char TARGET_ROOM = 'T';
+		const int ITERATIONS = 8;
 
-		Dictionary<char, List<RouteCost>> costs = [];
-		Dictionary<char, Grid<List<RouteCost>>> costs2 = [];
+		VisualiseStrings([$"Rooms count: {_rooms.Count}", $"Room names {string.Join(",", _rooms.Keys)}"]);
 
-		foreach (Schematic schematic in _schematics.Values) {
-			VisualiseGrid(schematic.MundaneRoom, $"Room {schematic.Name} Mundane Grid");
-			VisualiseGrid(schematic.Recursive, $"Room {schematic.Name} Recursive Grid");
+		Room targetRoom = _rooms[TARGET_ROOM];
 
-			List<RouteCost> reduced = Reduce(schematic.MundaneRoom.Map(c => c switch
+		return CalculateFewestSteps(
+			targetRoom,
+			targetRoom.MapLeft,
+			targetRoom.MapRight,
+			ITERATIONS,
+			_rooms,
+			[]);
+	}
+
+	public static string Part2() => "⭐ CONGRATULATIONS ⭐";
+
+	static long CalculateFewestSteps(Room room, Position from, Position to, int level, Rooms rooms, Cache cache)
+	{
+		// values are the same either way, so we can just swap them to reduce the number of cache entries
+		if (from.Direction > to.Direction) {
+			(from, to) = (to, from);
+		}
+
+		if (cache.TryGetValue((room, from, to, level), out long cached)) {
+			return cached;
+		}
+
+		HashSet<Position> seen = [];
+
+		PriorityQueue<Position, long> q = new();
+		q.Enqueue(from, 0);
+
+		while (q.TryDequeue(out Position? position, out long distance)) {
+			if (seen.Contains(position)) {
+				continue;
+			}
+
+			if (position == to) {
+				VisualiseGrid(room.Map, $"{room.Name}: Level: {level}   Distance: {distance,15}",
+					clearScreen: _visualise.IsWebOutput());
+
+				cache.Add((room, from, to, level), distance);
+				return distance;
+			}
+
+			_ = seen.Add(position);
+
+			foreach (Direction direction in Directions.UDLR) {
+				Position newPosition;
+				if (position.Direction == direction) {
+					Direction newSide = direction.Reverse();
+					Point newCoord = position.Index.Move(direction);
+					newPosition = new Position(newSide, newCoord);
+				} else {
+					newPosition = new Position(direction, position.Index);
+				}
+
+				if (room.Template.IsOutOfBounds(newPosition.Index)) {
+					continue;
+				}
+
+				long cost;
+
+				if (level < 0) {
+					if (room.Map[newPosition.Index] is WALL) {
+						cost = NO_ROUTE;
+					} else if (newPosition.Index == position.Index) {
+						cost = 0;
+					} else {
+						cost = 1;
+					}
+				} else {
+					if (newPosition.Index == position.Index) {
+						Room     newRoom = rooms[room.Template[newPosition.Index]];
+						Position newFrom = room.DirectionToSidePosition(position.Direction);
+						Position newTo   = room.DirectionToSidePosition(direction);
+						cost = CalculateFewestSteps(newRoom, newFrom, newTo, level - 1, rooms, cache);
+					} else {
+						cost = 1;
+					}
+				}
+
+				if (cost is not NO_ROUTE) {
+					q.Enqueue(newPosition, distance + cost);
+				}
+			}
+		}
+
+		cache.Add((room, from, to, level), NO_ROUTE);
+		return NO_ROUTE;
+	}
+
+	class Cache : Dictionary<(Room, Position, Position, int), long>;
+
+	record Room(char Name, Grid<char> Template, Grid<char> Map)
+	{
+		public readonly Position MapTop    = new (Direction.Up   , new Point(Map.Width / 2, 0           ));
+		public readonly Position MapRight  = new (Direction.Right, new Point(Map.Width - 1, Map.Width / 2));
+		public readonly Position MapBottom = new (Direction.Down , new Point(Map.Width / 2, Map.Width - 1));
+		public readonly Position MapLeft   = new (Direction.Left , new Point(0            , Map.Width / 2));
+
+		public Position DirectionToSidePosition(Direction Direction)
+		{
+			return Direction switch
 			{
-				WALL => WALL_COST,
-				_ => 1
-			}), _schematics);
-
-			Grid<long> mundane = MundaneExpansion(schematic, _schematics);
-
-			costs[schematic.Name] = FindSuccesfulCosts(mundane);
-			costs2[schematic.Name] = Grid<List<RouteCost>>.CreateGrid(1, 1, (x, y) => FindSuccesfulCosts(mundane));
-			//costs[schematic.Name] = FindSuccesfulCosts(schematic.MundaneRoom.Map(c => c switch
-			//{
-			//	WALL => WALL_COST,
-			//	_ => 1
-			//}));
-
-			// combine heat maps to find shortest path from entrance to exit
-			// at each recursion we reduce the value of the room
-			// we can combine the heat maps to find the shortest path
-
-			Grid<char> recursive = RecursiveExpansion(schematic, _schematics);
-			//Debug.Assert(recursive.Width == 25, $"Expected recursive grid to be 25 wide, got {recursive.Width}");
-
+				Direction.Up    => MapTop,
+				Direction.Right => MapRight,
+				Direction.Down  => MapBottom,
+				Direction.Left  => MapLeft,
+				_ => throw new Exception()
+			};
 		}
 
-		//Debug.Assert(costs['T'].Min(v => v.Cost) == 40L, $"Expected room T to have shortest path of 40, got {costs.Count}");
-		//return costs['T'].Min(v => v.Cost);
-		return costs2['T'][0, 0].Min(v => v.Cost);
-	}
-
-	internal static List<RouteCost> Reduce(Grid<long> grid, Dictionary<char, Schematic> schematics)
-	{
-		List<RouteCost> gridCosts = FindSuccesfulCosts(grid);
-		int midPoint = grid.Width / 2;
-		gridCosts = [.. gridCosts.Select(cost => new RouteCost(cost.Start / midPoint, cost.End / midPoint, cost.Cost))];
-		gridCosts = [.. gridCosts, .. gridCosts.Select(c => new RouteCost(c.End, c.Start, c.Cost))];
-		return gridCosts;
-	}
-
-	internal static List<RouteCost> Reduce(Grid<List<RouteCost>> grid, Dictionary<char, Schematic> schematics)
-	{
-		List<RouteCost> gridCosts = FindSuccesfulCosts(grid);
-		int midPoint = grid.Width / 2;
-		gridCosts = [.. gridCosts.Select(cost => new RouteCost(cost.Start / midPoint, cost.End / midPoint, cost.Cost))];
-		gridCosts = [.. gridCosts, .. gridCosts.Select(c => new RouteCost(c.End, c.Start, c.Cost))];
-		return gridCosts;
-	}
-
-	internal static Grid<long> MundaneExpansion(Schematic schematic, Dictionary<char, Schematic> schematics)
-	{
-		//VisualiseGrid(schematic.Recursive, $"Room {schematic.Name} Recursive Grid");
-
-		// pattern of expansion is taken from Recursive grid
-
-		Grid<char> expanded = new(schematic.MundaneRoom.Width * schematic.Recursive.Width, schematic.MundaneRoom.Height * schematic.Recursive.Height);
-		Grid<char> recursive = schematic.Recursive;
-
-		for (int recursiveY = 0; recursiveY < recursive.Height; recursiveY++) {
-			for (int recursiveX = 0; recursiveX < recursive.Width; recursiveX++) {
-				char recursiveName = recursive[recursiveX, recursiveY];
-				int offsetX = recursiveX * schematic.MundaneRoom.Width;
-				int offsetY = recursiveY * schematic.MundaneRoom.Height;
-				for (int mundaneY = 0; mundaneY < schematic.MundaneRoom.Height; mundaneY++) {
-					for (int mundaneX = 0; mundaneX < schematic.MundaneRoom.Width; mundaneX++) {
-						expanded[offsetX + mundaneX, offsetY + mundaneY] = schematics[recursiveName].MundaneRoom[mundaneX, mundaneY];
-					}
-				}
-			}
-		}
-
-		//VisualiseGrid(expanded, $"Room {schematic.Name} Expanded Grid");
-
-		return expanded.Map(c => c switch
+		public static Room Parse(List<string>[] sArray)
 		{
-			WALL => WALL_COST,
-			_ => 1
-		});
+			char name = sArray[0][0][6];
 
-	}
+			Grid<char> template = sArray[1].To2dGrid();
+			Grid<char> map      = sArray[2].To2dGrid();
 
-	internal static List<RouteCost> FindSuccesfulCosts(Grid<List<RouteCost>> grid)
-	{
-		List<RouteCost> costs = [];
-		int midPoint = grid.Width / 2;
-		Point left = new(0, midPoint);
-		Point right = new(grid.Width - 1, midPoint);
-		Point top = new(midPoint, 0);
-		Point bottom = new(midPoint, grid.Height - 1);
-
-		List<Point> entrancesAndExits = [left, right, top, bottom];
-		List<(Point Start, Point End)> pairs = [.. entrancesAndExits.Combinations(2).Select(p => (p[0], p[1]))];
-
-		foreach ((Point start, Point end) in pairs) {
-			if (DijkstrasBasedOnRoute(grid, start, end)
-				.TryGetValue(end, out long cost)) {
-				costs.Add(new RouteCost(start, end, cost));
-				VisualiseString($"Cost from {start} to {end}: {cost}");
-			} else {
-				//VisualiseString($"No path from {start} to {end}");
-			}
+			return new(name, template, map);
 		}
+	};
 
-		return costs;
-	}
-
-	internal static List<RouteCost> FindSuccesfulCosts(Grid<long> grid)
+	class Rooms : Dictionary<char, Room>
 	{
-		List<RouteCost> costs = [];
-		int midPoint = grid.Width / 2;
-		Point left = new(0, midPoint);
-		Point right = new(grid.Width - 1, midPoint);
-		Point top = new(midPoint, 0);
-		Point bottom = new(midPoint, grid.Height - 1);
-
-		List<Point> entrancesAndExits = [left, right, top, bottom];
-		List<(Point Start, Point End)> pairs = [.. entrancesAndExits.Combinations(2).Select(p => (p[0], p[1]))];
-
-		foreach ((Point start, Point end) in pairs) {
-			if (DijkstrasBasedOnCellValue(grid, start, end)
-				.TryGetValue(end, out long cost)) {
-				costs.Add(new RouteCost(start, end, cost));
-				VisualiseString($"Cost from {start} to {end}: {cost}");
-			} else {
-				//VisualiseString($"No path from {start} to {end}");
-			}
-		}
-
-		return costs;
-	}
-
-	internal static Grid<char> RecursiveExpansion(Schematic schematic, Dictionary<char, Schematic> schematics)
-	{
-		//VisualiseGrid(schematic.Recursive, $"Room {schematic.Name} Recursive Grid");
-
-		// pattern of expansion is taken from Recursive grid
-
-		Grid<char> expanded = new(schematic.Recursive.Width * schematic.Recursive.Width, schematic.Recursive.Height * schematic.Recursive.Height);
-		Grid<char> recursive = schematic.Recursive;
-
-		for (int recursiveY = 0; recursiveY < recursive.Height; recursiveY++) {
-			for (int recursiveX = 0; recursiveX < recursive.Width; recursiveX++) {
-				char recursiveName = recursive[recursiveX, recursiveY];
-				int offsetX = recursiveX * schematic.Recursive.Width;
-				int offsetY = recursiveY * schematic.Recursive.Height;
-				for (int y = 0; y < schematic.Recursive.Height; y++) {
-					for (int x = 0; x < schematic.Recursive.Width; x++) {
-						expanded[offsetX + x, offsetY + y] = schematics[recursiveName].Recursive[x, y];
-					}
-				}
-			}
-		}
-
-		//VisualiseGrid(expanded, $"Room {schematic.Name} Expanded Recursive Grid");
-
-		return expanded;
-	}
-
-	public static Dictionary<Point, T> DijkstrasBasedOnCellValue<T>(Grid<T> grid, Point start, Point end) where T : INumber<T>
-	{
-
-		PriorityQueue<Cell<T>, T> priorityQueue = new();
-		priorityQueue.Enqueue(new(start, T.Zero), T.Zero);
-		Dictionary<Point, T> costs = new() { { start, T.Zero } };
-
-		while (priorityQueue.Count > 0) {
-			Cell<T> cell = priorityQueue.Dequeue();
-
-			foreach (Cell<T> neighbour in grid.GetAdjacentsAsCells(cell.Index)) {
-				if (neighbour.Value is WALL_COST) {
-					continue;
-				}
-				if (!costs.ContainsKey(neighbour.Index)) {
-					T cost = costs[cell.Index] + neighbour.Value;
-					costs[neighbour.Index] = cost;
-					if (neighbour.Index == end) {
-						break;
-					}
-					priorityQueue.Enqueue(neighbour, cost);
-				}
-			}
-		}
-
-		return costs;
-	}
-
-	internal static Dictionary<Point, long> DijkstrasBasedOnRoute(Grid<List<RouteCost>> grid, Point start, Point end)
-	{
-
-		PriorityQueue<Cell<List<RouteCost>>, long> priorityQueue = new();
-		priorityQueue.Enqueue(new(start, [new(start, start, 0)]), 0);
-		Dictionary<Point, long> costs = new() { { start, 0 } };
-
-		while (priorityQueue.Count > 0) {
-			Cell<List<RouteCost>> cell = priorityQueue.Dequeue();
-
-			List<Point> exits = [.. cell.Value.Select(rc => rc.End).Distinct()];
-			foreach (Cell<List<RouteCost>> neighbour in grid.GetAdjacentsAsCells(cell.Index)) {
-				Point intersect = cell.Value.Select(rc => rc.End).Distinct().Intersect(neighbour.Value.Select(rc => rc.Start).Distinct()).FirstOrDefault();
-				if (intersect == default) {
-					continue;
-				}
-				if (!costs.ContainsKey(neighbour.Index)) {
-					long cost = costs[cell.Index] + cell.Value.Single(n => n.Start == intersect && n.End == neighbour.Index).Cost;
-					costs[neighbour.Index] = cost;
-					if (neighbour.Index == end) {
-						break;
-					}
-					priorityQueue.Enqueue(neighbour, cost);
-				}
-			}
-		}
-
-		return costs;
-	}
-
-
-	public static string Part2() => NO_SOLUTION_WRITTEN_MESSAGE;
-
-	internal sealed record RouteCost(Point Start, Point End, long Cost);
-
-	internal sealed partial record Schematic(char Name, Grid<char> MundaneRoom, Grid<char> Recursive)
-	{
-		public static Schematic Parse(List<string>[] s)
+		public static Rooms Parse(string[] sArray)
 		{
-			char name = s[0][0][6];
+			Rooms rooms = [];
 
-			Grid<char> recursive = s[1].To2dGrid<char>();
-			Grid<char> mundaneRoom = s[2].To2dGrid<char>();
+			List<List<string>[]> roomsInput = [.. sArray.SplitByEmpty().Chunk(3)];
 
-			return new(name, mundaneRoom, recursive);
+			foreach (List<string>[] roomInput in roomsInput) {
+				Room room = Room.Parse(roomInput);
+				rooms.Add(room.Name, room);
+			}
+
+			return rooms;
 		}
 	}
+
+	record Position(Direction Direction, Point Index);
 }
