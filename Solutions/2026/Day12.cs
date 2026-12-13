@@ -62,18 +62,7 @@ public partial class Day12
 			if (position == end) {
 
 				List<Point> path = GetPath(cameFrom, end);
-
-				if(_visualise.HasVisualiser) {
-					Grid<char> visualiseGrid = room.Mundane.Copy();
-					path.ForEach(pos => visualiseGrid[pos] = 'O');
-					visualiseGrid[start.Index] = 'S';
-					VisualiseGridWithMarkup(
-						visualiseGrid,
-						$"{room.Name}: Level: {expansionLevel}   Distance: {distance}",
-						clearScreen: _visualise.IsWebOutput(),
-						[("O", "[cyan]"), ("S", "[cyan]")]);
-					VisualiseStrings([$"{string.Join("->", path.Select(p => $"({p.X},{p.Y})"))}\n"]);
-				}
+				VisualiseMundaneWithPaths(room, expansionLevel, distance, start.Index, path);
 
 				cache.Add((room, start, end, expansionLevel), distance);
 				return (distance, path);
@@ -147,7 +136,7 @@ public partial class Day12
 
 	class Cache : Dictionary<(Room, Position, Position, int), long>;
 
-	record Room(char Name, Grid<char> Recursive, Grid<char> Mundane)
+	record Room(char Name, Recursive Recursive, Mundane Mundane)
 	{
 		public readonly Position Top    = new(Direction.Up   , new Point(Mundane.Width / 2, 0               ));
 		public readonly Position Right  = new(Direction.Right, new Point(Mundane.Width - 1, Mundane.Width / 2));
@@ -170,8 +159,8 @@ public partial class Day12
 		{
 			char name = sArray[0][0][6];
 
-			Grid<char> recursive = sArray[1].To2dGrid();
-			Grid<char> mundane   = sArray[2].To2dGrid();
+			Recursive recursive = sArray[1].To2dGrid().Copy<char, Recursive>();
+			Mundane   mundane   = sArray[2].To2dGrid().Copy<char, Mundane>();
 
 			return new(name, recursive, mundane);
 		}
@@ -194,5 +183,37 @@ public partial class Day12
 		}
 	}
 
+	record Mundane : Grid<char>;
+	record Recursive : Grid<char>;
+
 	record Position(Direction Direction, Point Index);
+
+	private static void VisualiseMundaneWithPaths(Room room, int expansionLevel, long distance, Point startPosition, List<Point> path)
+	{
+		if (hasNoVisualiser) { return; }
+
+		Grid<char> visualiseGrid = room.Mundane.Copy();
+		path.ForEach(pos => visualiseGrid[pos] = 'O');
+		visualiseGrid[startPosition] = 'S';
+
+		(string Item, string Replacement)[] replacements = [("O", "[cyan]"), ("S", "[cyan]")];
+		if (_visualise is not null) {
+			replacements = _visualise.IsCapableOfMarkup()
+				? [.. replacements.Select(m => (m.Replacement is (['[', .., ']'] and not [.., '/', ']']) ? ($"{m.Item}", $"{m.Replacement}{m.Item}[/]") : m))]
+				: [.. replacements.Where(m => m.Replacement is not ['[', .., ']'])];
+
+			string[] start = _visualise.IsCapableOfMarkup()
+				? ["markup"]
+				: [""];
+
+			string[] output = [.. start,
+				$"{room.Name}: Level: {expansionLevel}   Distance: {distance}",
+				.. visualiseGrid.AsStrings(replacements),
+				"",
+				.. path.Chunk(10).Select(chunk => string.Join("->", chunk.Select(p => $"({p.X,2},{p.Y,2})")))
+				];
+
+			_visualise?.Invoke(output, _visualise.IsWebOutput());
+		}
+	}
 }

@@ -108,6 +108,8 @@ public class VisualiserGenerator : IIncrementalGenerator
 			? """
 
 					private static Action<string[], bool>? _visualise = null;
+					public static bool hasVisualiser => _visualise is not null;
+					public static bool hasNoVisualiser => _visualise is null;
 				"""
 			: "";
 

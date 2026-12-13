@@ -43,5 +43,6 @@ public static class VisualiserExtensions
 		/// </summary>
 		/// <returns><see langword="true"/> if a visualiser action is configured; otherwise, <see langword="false"/>.</returns>
 		public bool HasVisualiser => action is not null;
+		public bool None => action is null;
 	}
 }
