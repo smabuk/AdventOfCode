@@ -43,8 +43,12 @@ public partial class Tests_11_Sprawling_Warehouse
 		""", 40)]
 	public void Part2(string input, long expected)
 	{
-		long result = SolveProblem(YEAR, DAY, PART2, input);
-		result.ShouldBe(expected);
+		ProblemResult result = SolveProblem(YEAR, DAY, PART2, input);
+		if (result is long actual) {
+			actual.ShouldBe(expected);
+		} else {
+			result.ToString().ShouldBe("");
+		}
 	}
 
 	/*

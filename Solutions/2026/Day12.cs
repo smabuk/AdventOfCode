@@ -19,7 +19,7 @@ public partial class Day12
 	public static long Part1()
 	{
 		const char TARGET_ROOM = 'T';
-		const int ITERATIONS = 8;
+		const int  EXPANSIONS  = 8;
 
 		VisualiseStrings([$"Rooms count: {_rooms.Count}", $"Room names {string.Join(",", _rooms.Keys)}"]);
 
@@ -27,41 +27,41 @@ public partial class Day12
 
 		return CalculateFewestSteps(
 			targetRoom,
-			targetRoom.MapLeft,
-			targetRoom.MapRight,
-			ITERATIONS,
+			targetRoom.Left,
+			targetRoom.Right,
+			EXPANSIONS,
 			_rooms,
 			[]);
 	}
 
 	public static string Part2() => "⭐ CONGRATULATIONS ⭐";
 
-	static long CalculateFewestSteps(Room room, Position from, Position to, int level, Rooms rooms, Cache cache)
+	static long CalculateFewestSteps(Room room, Position start, Position end, int expansionLevel, Rooms rooms, Cache cache)
 	{
 		// values are the same either way, so we can just swap them to reduce the number of cache entries
-		if (from.Direction > to.Direction) {
-			(from, to) = (to, from);
+		if (start.Direction > end.Direction) {
+			(start, end) = (end, start);
 		}
 
-		if (cache.TryGetValue((room, from, to, level), out long cached)) {
+		if (cache.TryGetValue((room, start, end, expansionLevel), out long cached)) {
 			return cached;
 		}
 
 		HashSet<Position> seen = [];
 
 		PriorityQueue<Position, long> q = new();
-		q.Enqueue(from, 0);
+		q.Enqueue(start, 0);
 
 		while (q.TryDequeue(out Position? position, out long distance)) {
 			if (seen.Contains(position)) {
 				continue;
 			}
 
-			if (position == to) {
-				VisualiseGrid(room.Map, $"{room.Name}: Level: {level}   Distance: {distance,15}",
+			if (position == end) {
+				VisualiseGrid(room.Mundane, $"{room.Name}: Level: {expansionLevel}   Distance: {distance,15}",
 					clearScreen: _visualise.IsWebOutput());
 
-				cache.Add((room, from, to, level), distance);
+				cache.Add((room, start, end, expansionLevel), distance);
 				return distance;
 			}
 
@@ -70,21 +70,21 @@ public partial class Day12
 			foreach (Direction direction in Directions.UDLR) {
 				Position newPosition;
 				if (position.Direction == direction) {
-					Direction newSide = direction.Reverse();
-					Point newCoord = position.Index.Move(direction);
-					newPosition = new Position(newSide, newCoord);
+					Direction newEdge = direction.Reverse();
+					Point newIndex = position.Index.Move(direction);
+					newPosition = new Position(newEdge, newIndex);
 				} else {
 					newPosition = new Position(direction, position.Index);
 				}
 
-				if (room.Template.IsOutOfBounds(newPosition.Index)) {
+				if (room.Recursive.IsOutOfBounds(newPosition.Index)) {
 					continue;
 				}
 
 				long cost;
 
-				if (level < 0) {
-					if (room.Map[newPosition.Index] is WALL) {
+				if (expansionLevel < 0) {
+					if (room.Mundane[newPosition.Index] is WALL) {
 						cost = NO_ROUTE;
 					} else if (newPosition.Index == position.Index) {
 						cost = 0;
@@ -93,10 +93,10 @@ public partial class Day12
 					}
 				} else {
 					if (newPosition.Index == position.Index) {
-						Room     newRoom = rooms[room.Template[newPosition.Index]];
-						Position newFrom = room.DirectionToSidePosition(position.Direction);
-						Position newTo   = room.DirectionToSidePosition(direction);
-						cost = CalculateFewestSteps(newRoom, newFrom, newTo, level - 1, rooms, cache);
+						Room     newRoom = rooms[room.Recursive[newPosition.Index]];
+						Position newStart = room.DirectionToEdgePosition(position.Direction);
+						Position newEnd   = room.DirectionToEdgePosition(direction);
+						cost = CalculateFewestSteps(newRoom, newStart, newEnd, expansionLevel - 1, rooms, cache);
 					} else {
 						cost = 1;
 					}
@@ -108,27 +108,27 @@ public partial class Day12
 			}
 		}
 
-		cache.Add((room, from, to, level), NO_ROUTE);
+		cache.Add((room, start, end, expansionLevel), NO_ROUTE);
 		return NO_ROUTE;
 	}
 
 	class Cache : Dictionary<(Room, Position, Position, int), long>;
 
-	record Room(char Name, Grid<char> Template, Grid<char> Map)
+	record Room(char Name, Grid<char> Recursive, Grid<char> Mundane)
 	{
-		public readonly Position MapTop    = new (Direction.Up   , new Point(Map.Width / 2, 0           ));
-		public readonly Position MapRight  = new (Direction.Right, new Point(Map.Width - 1, Map.Width / 2));
-		public readonly Position MapBottom = new (Direction.Down , new Point(Map.Width / 2, Map.Width - 1));
-		public readonly Position MapLeft   = new (Direction.Left , new Point(0            , Map.Width / 2));
+		public readonly Position Top    = new(Direction.Up   , new Point(Mundane.Width / 2, 0               ));
+		public readonly Position Right  = new(Direction.Right, new Point(Mundane.Width - 1, Mundane.Width / 2));
+		public readonly Position Bottom = new(Direction.Down , new Point(Mundane.Width / 2, Mundane.Width - 1));
+		public readonly Position Left   = new(Direction.Left , new Point(0                , Mundane.Width / 2));
 
-		public Position DirectionToSidePosition(Direction Direction)
+		public Position DirectionToEdgePosition(Direction Direction)
 		{
 			return Direction switch
 			{
-				Direction.Up    => MapTop,
-				Direction.Right => MapRight,
-				Direction.Down  => MapBottom,
-				Direction.Left  => MapLeft,
+				Direction.Up    => Top,
+				Direction.Right => Right,
+				Direction.Down  => Bottom,
+				Direction.Left  => Left,
 				_ => throw new Exception()
 			};
 		}
@@ -137,10 +137,10 @@ public partial class Day12
 		{
 			char name = sArray[0][0][6];
 
-			Grid<char> template = sArray[1].To2dGrid();
-			Grid<char> map      = sArray[2].To2dGrid();
+			Grid<char> recursive = sArray[1].To2dGrid();
+			Grid<char> mundane   = sArray[2].To2dGrid();
 
-			return new(name, template, map);
+			return new(name, recursive, mundane);
 		}
 	};
 

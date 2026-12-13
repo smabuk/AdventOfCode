@@ -1,4 +1,4 @@
-﻿namespace AdventOfCode.Solutions;
+﻿namespace AdventOfCode.Solutions.Core;
 
 public readonly union ProblemResult(string, int, long)
 {
