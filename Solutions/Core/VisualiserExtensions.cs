@@ -37,5 +37,11 @@ public static class VisualiserExtensions
 		/// affected by changes to type naming or project structure.</remarks>
 		/// <returns>true if the action's declaring type name contains ".Web."; otherwise, false.</returns>
 		public bool IsWebOutput() => action?.Method.DeclaringType?.FullName?.Contains(".Web.") ?? false;
+
+		/// <summary>
+		/// Determines whether a visualiser is configured.
+		/// </summary>
+		/// <returns><see langword="true"/> if a visualiser action is configured; otherwise, <see langword="false"/>.</returns>
+		public bool HasVisualiser => action is not null;
 	}
 }

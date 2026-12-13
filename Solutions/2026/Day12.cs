@@ -31,12 +31,12 @@ public partial class Day12
 			targetRoom.Right,
 			EXPANSIONS,
 			_rooms,
-			[]);
+			[]).Distance;
 	}
 
 	public static string Part2() => "⭐ CONGRATULATIONS ⭐";
 
-	static long CalculateFewestSteps(Room room, Position start, Position end, int expansionLevel, Rooms rooms, Cache cache)
+	static (long Distance, List<Point> Path) CalculateFewestSteps(Room room, Position start, Position end, int expansionLevel, Rooms rooms, Cache cache)
 	{
 		// values are the same either way, so we can just swap them to reduce the number of cache entries
 		if (start.Direction > end.Direction) {
@@ -44,10 +44,12 @@ public partial class Day12
 		}
 
 		if (cache.TryGetValue((room, start, end, expansionLevel), out long cached)) {
-			return cached;
+			return (cached, []);
 		}
 
 		HashSet<Position> seen = [];
+		Dictionary<Position, Position?> cameFrom = [];
+		cameFrom[start] = null;
 
 		PriorityQueue<Position, long> q = new();
 		q.Enqueue(start, 0);
@@ -58,11 +60,23 @@ public partial class Day12
 			}
 
 			if (position == end) {
-				VisualiseGrid(room.Mundane, $"{room.Name}: Level: {expansionLevel}   Distance: {distance,15}",
-					clearScreen: _visualise.IsWebOutput());
+
+				List<Point> path = GetPath(cameFrom, end);
+
+				if(_visualise.HasVisualiser) {
+					Grid<char> visualiseGrid = room.Mundane.Copy();
+					path.ForEach(pos => visualiseGrid[pos] = 'O');
+					visualiseGrid[start.Index] = 'S';
+					VisualiseGridWithMarkup(
+						visualiseGrid,
+						$"{room.Name}: Level: {expansionLevel}   Distance: {distance}",
+						clearScreen: _visualise.IsWebOutput(),
+						[("O", "[cyan]"), ("S", "[cyan]")]);
+					VisualiseStrings([$"{string.Join("->", path.Select(p => $"({p.X},{p.Y})"))}\n"]);
+				}
 
 				cache.Add((room, start, end, expansionLevel), distance);
-				return distance;
+				return (distance, path);
 			}
 
 			_ = seen.Add(position);
@@ -96,20 +110,39 @@ public partial class Day12
 						Room     newRoom = rooms[room.Recursive[newPosition.Index]];
 						Position newStart = room.DirectionToEdgePosition(position.Direction);
 						Position newEnd   = room.DirectionToEdgePosition(direction);
-						cost = CalculateFewestSteps(newRoom, newStart, newEnd, expansionLevel - 1, rooms, cache);
+						(cost, _) = CalculateFewestSteps(newRoom, newStart, newEnd, expansionLevel - 1, rooms, cache);
 					} else {
 						cost = 1;
 					}
 				}
 
 				if (cost is not NO_ROUTE) {
+					if (!cameFrom.ContainsKey(newPosition)) {
+						cameFrom[newPosition] = position;
+					}
 					q.Enqueue(newPosition, distance + cost);
 				}
 			}
 		}
 
 		cache.Add((room, start, end, expansionLevel), NO_ROUTE);
-		return NO_ROUTE;
+		return (NO_ROUTE, []);
+	}
+
+	private static List<Point> GetPath(Dictionary<Position, Position?> cameFrom, Position end)
+	{
+		// reconstruct path for the visualiser
+		List<Position> path = [];
+		Position? pathPosition = end;
+
+		while (pathPosition is not null) {
+			path.Add(pathPosition);
+			pathPosition = cameFrom[pathPosition];
+		}
+
+		path = [.. path.DistinctBy(p => p.Index)];
+		path.Reverse();
+		return [.. path.Select(p => p.Index)];
 	}
 
 	class Cache : Dictionary<(Room, Position, Position, int), long>;
